@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: Copyright © 2026 Idiap Research Institute
+# SPDX-FileContributor: Sergio Burdisso <sergio.burdisso@idiap.ch>
+# SPDX-License-Identifier: Apache-2.0
+
+
+# Fine-tune the released Optio-Qwen2-Audio-7B on the toy dataset (examples/toy/make_toy_dataset.py), LoRA on one
+# GPU (about 40 GB at batch 4). Run from the repository root:  optio-train --config examples/toy/finetune_toy.yaml
+init_from: idiap/Optio-Qwen2-Audio-7B
+train: examples/toy/train.jsonl
+val: {toy: examples/toy/val.jsonl}
+test: {toy: examples/toy/test.jsonl}
+out: runs/toy
+mode: lora
+lr: 5.0e-5
+head_lr: 1.0e-4
+batch_size: 4
+warmup: 20
+max_steps: 200
+eval_every: 100
+calib_examples: 64

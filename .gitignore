@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: Copyright © 2026 Idiap Research Institute
+# SPDX-FileContributor: Sergio Burdisso <sergio.burdisso@idiap.ch>
+# SPDX-License-Identifier: Apache-2.0
+
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+.pytest_cache/
+*.out
+*.err
+*.log
+# local data and runs (set OPTIO_DATA / OPTIO_RUNS elsewhere, or keep them here)
+/data/datasets/
+/runs/
+examples/toy/audio/

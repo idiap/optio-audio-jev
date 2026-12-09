@@ -1,0 +1,78 @@
+# SPDX-FileCopyrightText: Copyright © 2026 Idiap Research Institute
+# SPDX-FileContributor: Sergio Burdisso <sergio.burdisso@idiap.ch>
+# SPDX-License-Identifier: Apache-2.0
+
+# qwen3-omni, Optio, original (Qwen-Audio-Jev recipe as replicated) recipe, SFT.
+# Paper run: q3o_s3_joint_all_lora_bbanchor30_opt_tied_inline_r64
+backbone: qwen3-omni
+model_id: Qwen/Qwen3-Omni-30B-A3B-Instruct
+train:
+- {path: $OPTIO_DATA/cochlscene/train.jsonl, weight: 0.15}
+- {path: $OPTIO_DATA/nsynth/train.jsonl, weight: 0.03}
+- {path: $OPTIO_DATA/nonspeech7k/train.jsonl, weight: 1.0}
+- {path: $OPTIO_DATA/meld/train.jsonl, weight: 0.8}
+- {path: $OPTIO_DATA/clothoaqa/train.jsonl, weight: 2.0}
+- {path: $OPTIO_DATA/voxceleb1/train.jsonl, weight: 0.1}
+- {path: $OPTIO_DATA/voxceleb1/train_hardneg.jsonl, weight: 0.1}
+- {path: $OPTIO_DATA/podsarc/train.jsonl, weight: 1.0}
+- {path: $OPTIO_DATA/inthewild/train.jsonl, weight: 0.35}
+- {path: $OPTIO_DATA/nisqa/overall/train.jsonl, weight: 0.5}
+- {path: $OPTIO_DATA/nisqa/noise/train.jsonl, weight: 0.25}
+- {path: $OPTIO_DATA/nisqa/coloration/train.jsonl, weight: 0.25}
+- {path: $OPTIO_DATA/nisqa/discontinuity/train.jsonl, weight: 0.25}
+- {path: $OPTIO_DATA/nisqa/loudness/train.jsonl, weight: 0.25}
+- {path: $OPTIO_DATA/bvcc/train.jsonl, weight: 1.5}
+- {path: $OPTIO_DATA/cvgender/train_male.jsonl, weight: 0.35}
+- {path: $OPTIO_DATA/cvgender/train_female.jsonl, weight: 2.1}
+val: {cochlscene: $OPTIO_DATA/cochlscene/val.jsonl, nsynth: $OPTIO_DATA/nsynth/val.jsonl, nonspeech7k: $OPTIO_DATA/nonspeech7k/val.jsonl,
+  meld: $OPTIO_DATA/meld/val.jsonl, clothoaqa: $OPTIO_DATA/clothoaqa/val.jsonl, voxceleb1o: $OPTIO_DATA/voxceleb1/val.jsonl,
+  podsarc: $OPTIO_DATA/podsarc/val.jsonl, inthewild: $OPTIO_DATA/inthewild/val.jsonl, nisqa_overall: $OPTIO_DATA/nisqa/overall/val.jsonl,
+  nisqa_noise: $OPTIO_DATA/nisqa/noise/val.jsonl, nisqa_coloration: $OPTIO_DATA/nisqa/coloration/val.jsonl, nisqa_discontinuity: $OPTIO_DATA/nisqa/discontinuity/val.jsonl,
+  nisqa_loudness: $OPTIO_DATA/nisqa/loudness/val.jsonl, voicemos: $OPTIO_DATA/bvcc/val.jsonl, cvgender: $OPTIO_DATA/cvgender/val.jsonl}
+test: {cochlscene: $OPTIO_DATA/cochlscene/test.jsonl, nsynth: $OPTIO_DATA/nsynth/test.jsonl, nonspeech7k: $OPTIO_DATA/nonspeech7k/test.jsonl,
+  meld: $OPTIO_DATA/meld/test.jsonl, clothoaqa: $OPTIO_DATA/clothoaqa/test.jsonl, voxceleb1o: $OPTIO_DATA/voxceleb1/test.jsonl,
+  podsarc: $OPTIO_DATA/podsarc/test.jsonl, inthewild: $OPTIO_DATA/inthewild/test.jsonl, nisqa_overall: $OPTIO_DATA/nisqa/overall/test.jsonl,
+  nisqa_noise: $OPTIO_DATA/nisqa/noise/test.jsonl, nisqa_coloration: $OPTIO_DATA/nisqa/coloration/test.jsonl, nisqa_discontinuity: $OPTIO_DATA/nisqa/discontinuity/test.jsonl,
+  nisqa_loudness: $OPTIO_DATA/nisqa/loudness/test.jsonl, voicemos: $OPTIO_DATA/bvcc/test.jsonl, cvgender: $OPTIO_DATA/cvgender/test.jsonl,
+  clothoaqa_unanimous: $OPTIO_DATA/clothoaqa/test_unanimous.jsonl, mmau: $OPTIO_DATA/mmau/test.jsonl, mmsu: $OPTIO_DATA/mmsu/test.jsonl,
+  mmar: $OPTIO_DATA/mmar/test.jsonl}
+out: $OPTIO_RUNS/qwen3-omni/optio_original_sft
+monitor: {mmau: $OPTIO_DATA/mmau/test.jsonl, mmsu: $OPTIO_DATA/mmsu/test.jsonl, mmar: $OPTIO_DATA/mmar/test.jsonl}
+monitor_limit: null
+mode: lora
+readout: optio
+opt_rank: 64
+opt_init: tied
+opt_init_scale: 0.1
+opt_layout: inline
+backbone_anchor: 30.0
+backbone_anchor_every: 1
+calib_examples: 256
+optim: adamw
+train_encoder: false
+train_adaptor: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+lr: 0.0001
+head_lr: 0.0001
+weight_decay: 0.0
+warmup: 300
+max_steps: 12000
+batch_size: 4
+grad_accum: 2
+max_grad_norm: 1.0
+grad_ckpt: true
+lambda_cdf: 0.25
+lambda_mean: 0.1
+objective: sft
+init_weights: null
+rl_M: 32
+rl_eps: 0.05
+rl_lambda: 0.25
+rl_soft: false
+eval_every: 2000
+val_limit: 1000
+save_every: 250
+num_workers: 6
+seed: 0

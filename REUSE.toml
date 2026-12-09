@@ -1,0 +1,44 @@
+# SPDX-FileCopyrightText: Copyright © 2026 Idiap Research Institute
+# SPDX-FileContributor: Sergio Burdisso <sergio.burdisso@idiap.ch>
+# SPDX-License-Identifier: Apache-2.0
+
+version = 1
+SPDX-PackageName = "optio-audio-jev"
+SPDX-PackageSupplier = "Idiap Research Institute"
+SPDX-PackageDownloadLocation = "https://github.com/idiap/optio-audio-jev"
+
+# Label lists, paraphrase tables and option pools read by the code. They carry no inline header because they
+# are plain data files (one label per line, or JSON).
+[[annotations]]
+path = ["data/choice_label_pool.txt", "data/choice_pool_exclude.json", "data/label_paraphrases.json",
+        "data/offq_pool.json", "data/probe_*.txt", "data/robustness_paraphrases.json"]
+SPDX-FileCopyrightText = "Copyright © 2026 Idiap Research Institute"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Class names from the AudioSet ontology (Gemmeke et al., 2017; https://research.google.com/audioset/ontology/,
+# CC BY 4.0), lowercased; we kept only names that describe no ESC-50 sound (manually reviewed).
+[[annotations]]
+path = "data/esc50_audioset_distractors.txt"
+SPDX-FileCopyrightText = ["Copyright © 2017 Google LLC", "Copyright © 2026 Idiap Research Institute"]
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# Example manifests (tiny JSONL files).
+[[annotations]]
+path = "examples/**/*.jsonl"
+SPDX-FileCopyrightText = "Copyright © 2026 Idiap Research Institute"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Hugging Face model cards: the YAML metadata block must be the first thing in the file, so no inline header.
+[[annotations]]
+path = "model_cards/**"
+SPDX-FileCopyrightText = "Copyright © 2026 Idiap Research Institute"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Images: logo files (scripts/make_logo.py in the research repository), the "How Optio works" figure and demo
+# screenshots. The wordmark is outlined from Space Grotesk (SIL Open Font License 1.1,
+# github.com/google/fonts/tree/main/ofl/spacegrotesk).
+[[annotations]]
+path = "assets/**"
+SPDX-FileCopyrightText = "Copyright © 2026 Idiap Research Institute"
+SPDX-FileContributor = "Sergio Burdisso <sergio.burdisso@idiap.ch>"
+SPDX-License-Identifier = "CC-BY-4.0"

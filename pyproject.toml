@@ -1,0 +1,59 @@
+# SPDX-FileCopyrightText: Copyright © 2026 Idiap Research Institute
+# SPDX-FileContributor: Sergio Burdisso <sergio.burdisso@idiap.ch>
+# SPDX-License-Identifier: Apache-2.0
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "optio-audio-jev"
+version = "1.0.0"
+description = "Optio: decisions about audio from option tokens (choice, yes/no, rating) with audio LLMs"
+readme = "README.md"
+license = "Apache-2.0"
+authors = [{ name = "Sergio Burdisso", email = "sergio.burdisso@idiap.ch" }]
+requires-python = ">=3.10"
+# exact versions used for the paper: requirements.txt
+dependencies = [
+  "torch>=2.6",
+  "transformers>=5.22,<6",
+  "peft>=0.21",
+  "accelerate>=1.15",
+  "safetensors>=0.8",
+  "huggingface_hub>=2.4",
+  "numpy",
+  "scipy",
+  "scikit-learn",
+  "soundfile",
+  "pyyaml",
+]
+
+[project.optional-dependencies]
+data = ["pyarrow", "gdown"]          # dataset preparation (MMAU / MMSU parquet files, PodSarc download)
+generation = ["jiwer", "pycocoevalcap"]  # open-ended generation scores
+vllm = ["vllm>=0.34,<0.35"]          # faster serving (optio.vllm); tested with vLLM 0.34.0
+dev = ["pytest", "pre-commit", "reuse"]
+
+[project.scripts]
+optio-train = "optio.train:main"
+optio-eval = "optio.evaluate:main"
+optio-calibrate = "optio.calibrate:main"
+optio-serve = "optio.server:main"
+optio-stress = "optio.stress:main"
+optio-prepare = "optio.data.prepare:main"
+optio-export = "optio.cli:export_main"
+optio-check-manifest = "optio.cli:check_manifest_main"
+
+[project.entry-points."vllm.general_plugins"]
+optio = "optio.vllm:register"  # vLLM's engine and worker processes register the Optio model classes
+
+[project.urls]
+Repository = "https://github.com/idiap/optio-audio-jev"
+Paper = "https://arxiv.org/abs/2612.04027"
+
+[tool.setuptools]
+packages = ["optio", "optio.data", "optio.vllm"]
+
+[tool.setuptools.package-data]
+optio = ["static/*.html"]

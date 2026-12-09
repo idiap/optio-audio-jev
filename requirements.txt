@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: Copyright © 2026 Idiap Research Institute
+# SPDX-FileContributor: Sergio Burdisso <sergio.burdisso@idiap.ch>
+# SPDX-License-Identifier: Apache-2.0
+
+# Versions used for the paper (Python 3.11, CUDA 12.4). Install torch first if you need another CUDA build:
+#   pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124
+torch==2.6.0
+transformers==5.22.1
+tokenizers==0.23.3
+peft==0.21.2
+accelerate==1.15.0
+safetensors==0.8.0
+huggingface_hub==2.4.0
+numpy==2.4.6
+scipy==1.17.1
+scikit-learn==1.9.1
+soundfile==0.14.0
+PyYAML==6.0.3
+
+# dataset preparation
+pyarrow==26.0.1
+gdown==6.5.1
+
+# open-ended generation scores (scripts/generation_eval.py)
+jiwer==4.0.0
+pycocoevalcap==1.2
+
+# tests
+pytest==9.2.0

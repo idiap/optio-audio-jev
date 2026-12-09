@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: Copyright © 2026 Idiap Research Institute
+# SPDX-FileContributor: Sergio Burdisso <sergio.burdisso@idiap.ch>
+# SPDX-License-Identifier: Apache-2.0
+
+
+# Fine-tune a released Optio model on your own data (manifest format: optio/data/manifest.py).
+# init_from takes the backbone, readout and prompt settings of the released model and starts from its weights;
+# the readout (Optio) is fine-tuned together with LoRA adapters. Mix in some of the original training data
+# (train: a list of {path, weight}, as in configs/paper) if the model must keep its old skills.
+init_from: idiap/Optio-Qwen2-Audio-7B
+train: $OPTIO_DATA/mydata/train.jsonl
+val: {mydata: $OPTIO_DATA/mydata/val.jsonl}
+test: {mydata: $OPTIO_DATA/mydata/test.jsonl}
+out: $OPTIO_RUNS/finetune/qwen2-audio_mydata
+mode: lora              # LoRA adapters on top of the released (fully fine-tuned) backbone
+lora_r: 16
+lora_alpha: 32
+lr: 5.0e-5
+head_lr: 1.0e-4
+warmup: 100
+max_steps: 2000
+batch_size: 8
+eval_every: 500
+# improved-recipe augmentation for Choice questions (optional): options paraphrased in half of the questions
+choice_paraphrases: data/label_paraphrases.json
+choice_paraphrases_p: 0.5

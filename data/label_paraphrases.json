@@ -1,0 +1,266 @@
+{
+ "inside a bus": [
+  "in a coach",
+  "within a bus",
+  "boarded in a bus",
+  "traveling on a bus",
+  "being inside a bus",
+  "in a bus"
+ ],
+ "a cafe": [
+  "place to buy coffee"
+ ],
+ "inside a car": [
+  "within a car",
+  "car interior",
+  "inside a sedan",
+  "behind the wheel"
+ ],
+ "a crowded indoor space": [
+  "crowded room",
+  "filled indoor place",
+  "busy interior area",
+  "indoor crowd spot",
+  "packed interior space",
+  "indoor packed area"
+ ],
+ "inside an elevator": [
+  "between floors"
+ ],
+ "a kitchen": [
+  "in the kitchen",
+  "kitchen area",
+  "kitchen space",
+  "cooking area",
+  "kitchen environment",
+  "kitchen setting"
+ ],
+ "a park": [
+  "outdoors in a park",
+  "green space like a park",
+  "parks and gardens",
+  "open air in park",
+  "public park"
+ ],
+ "a residential area": [
+  "home zone",
+  "neighborhood",
+  "house area",
+  "apartment complex",
+  "dwelling region"
+ ],
+ "a restaurant": [
+  "a food joint",
+  "place where folks eat",
+  "eating establishment",
+  "restaurant setting",
+  "dining spot",
+  "food service area"
+ ],
+ "a restroom": [
+  "toilet",
+  "WC",
+  "lavatory"
+ ],
+ "a street": [
+  "outside on road",
+  "roadside",
+  "pavement",
+  "sidewalk",
+  "busy street",
+  "street outside"
+ ],
+ "inside a subway train": [
+  "on a subway",
+  "in a subway car",
+  "subway carriage",
+  "Metro train inside"
+ ],
+ "a subway station": [
+  "underground station",
+  "metro stop",
+  "subway entrance",
+  "tube station"
+ ],
+ "a bass": [],
+ "a brass instrument": [
+  "Trumpet family",
+  "Valve instrument",
+  "Horn group",
+  "Trombone category",
+  "Brass section tool"
+ ],
+ "a flute": [
+  "flute (woodwind)",
+  "flute player",
+  "flute musician",
+  "flute sound",
+  "flute note"
+ ],
+ "a guitar": [
+  "six-string",
+  "guitar (six strings)",
+  "strummed instrument"
+ ],
+ "a keyboard instrument": [
+  "piano",
+  "keyboard",
+  "digital piano",
+  "electric keyboard"
+ ],
+ "a mallet percussion instrument": [
+  "mallet instrument",
+  "percussion played with mallets",
+  "mallet struck percussion",
+  "percussion hit with mallets",
+  "instrument hit by mallets",
+  "mallet-hit percussion"
+ ],
+ "an organ": [
+  "a pipe organ",
+  "pump organ",
+  "church instrument",
+  "organ pipe instrument"
+ ],
+ "a reed instrument": [
+  "reed",
+  "blow through reeds",
+  "reed-based instrument",
+  "instrument with reeds",
+  "blowable reed instrument"
+ ],
+ "a bowed string instrument": [
+  "String instrument played with a bow",
+  "Violin-like string instrument",
+  "Instrument where strings are played with a bow",
+  "Strings played using a bow",
+  "Musical instrument with strings bowed"
+ ],
+ "a synthesizer lead": [
+  "synth lead",
+  "electronic lead sound",
+  "digital lead instrument",
+  "synthesizer melody part"
+ ],
+ "a human voice": [
+  "voice",
+  "singing",
+  "human singing",
+  "person's voice"
+ ],
+ "breathing": [
+  "inhaling",
+  "exhaling",
+  "air intake",
+  "respiration",
+  "breath"
+ ],
+ "coughing": [
+  "clear throat forcefully",
+  "dry cough",
+  "sound of cough",
+  "bodily sound of coughing",
+  "sudden expulsion of air from chest"
+ ],
+ "crying": [
+  "shedding tears",
+  "sobbing",
+  "making sad noises",
+  "expressing grief",
+  "having a cry",
+  "making a wailing sound"
+ ],
+ "laughing": [
+  "giggling",
+  "chuckling",
+  "snickering",
+  "barking laughter",
+  "tittering",
+  "hilarity"
+ ],
+ "screaming": [
+  "shrieking",
+  "howling in pain or fear",
+  "giving a high-pitched yell",
+  "releasing a terrified yell",
+  "making a loud, sharp cry"
+ ],
+ "sneezing": [
+  "The sound of sneeze",
+  "Sudden nasal discharge expulsion",
+  "Nasal blast"
+ ],
+ "yawning": [
+  "big yawn",
+  "opening mouth wide",
+  "stretch and yawn",
+  "exhausted yawn",
+  "yawn loudly"
+ ],
+ "neutral": [
+  "calm",
+  "unemotional",
+  "not excited",
+  "matter-of-fact",
+  "indifferent",
+  "serene"
+ ],
+ "joy": [
+  "pleased",
+  "cheerful",
+  "delighted",
+  "elated",
+  "Content",
+  "glad"
+ ],
+ "surprise": [
+  "shock",
+  "amazement",
+  "startled",
+  "astonished",
+  "taken aback"
+ ],
+ "anger": [
+  "mad",
+  "irritated",
+  "enraged",
+  "annoyed",
+  "hostile",
+  "resentful"
+ ],
+ "sadness": [
+  "feeling down",
+  "troubled feelings",
+  "downcast emotion",
+  "mournful state",
+  "melancholy sentiment",
+  "unhappy mood"
+ ],
+ "disgust": [
+  "feeling grossed out",
+  "a repulsed reaction",
+  "thoroughly revulsed",
+  "expressing distaste",
+  "a strong aversion",
+  "being turned off by something"
+ ],
+ "fear": [
+  "scared",
+  "afraid",
+  "intimidated",
+  "terrified",
+  "nervous about",
+  "worried"
+ ],
+ "a male speaker": [
+  "male",
+  "the male voice",
+  "masculine"
+ ],
+ "a female speaker": [
+  "female",
+  "lady",
+  "a woman speaker",
+  "female voice"
+ ]
+}

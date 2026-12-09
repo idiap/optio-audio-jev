@@ -1,0 +1,703 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: Copyright © 2026 Idiap Research Institute
+SPDX-FileContributor: Sergio Burdisso <sergio.burdisso@idiap.ch>
+SPDX-License-Identifier: Apache-2.0
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optio-Audio-Jev Demo</title>
+<script>try { const t = localStorage.getItem("optio-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%221.75%2011.75%2060.5%2040.5%22%3E%3Crect%20x%3D%224%22%20y%3D%2214%22%20width%3D%2256%22%20height%3D%2236%22%20rx%3D%2218%22%20fill%3D%22none%22%20stroke%3D%22%2314161c%22%20stroke-width%3D%224.5%22/%3E%3Crect%20x%3D%2214.5%22%20y%3D%2227%22%20width%3D%224%22%20height%3D%2210%22%20rx%3D%222%22%20fill%3D%22%2314161c%22/%3E%3Crect%20x%3D%2221%22%20y%3D%2222%22%20width%3D%224%22%20height%3D%2220%22%20rx%3D%222%22%20fill%3D%22%2314161c%22/%3E%3Crect%20x%3D%2227.5%22%20y%3D%2225.5%22%20width%3D%224%22%20height%3D%2213%22%20rx%3D%222%22%20fill%3D%22%2314161c%22/%3E%3Ccircle%20cx%3D%2243%22%20cy%3D%2232%22%20r%3D%228%22%20fill%3D%22%23f0441c%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: header bar; two-column workspace (input left, answers right, sticky) that stacks on narrow screens. */
+:root {
+  --bg: #f3f5f8; --panel: #ffffff; --panel-2: #f8fafc; --text: #14161c; --muted: #5f6b7a; --line: #dfe4ea;
+  --accent: #f0441c; --accent-2: #c2330f; --accent-soft: #fdebe5; --on-accent: #ffffff; --brand: #14161c;
+  --good: #15803d; --err: #a3123a; --warn: #5c4300; --warn-bg: #fff6c7; --warn-line: #d9ac00; --info: #1d4ed8; --info-bg: #eaf0ff; --info-line: #93aef2; --wave: #94a3b8; --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 4px 16px rgba(15, 23, 42, .05);
+  --f-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0d1117; --panel: #151b23; --panel-2: #10161d; --text: #e6edf3; --muted: #93a1b1; --line: #263140;
+  --accent: #ff6a45; --accent-2: #ff9a7d; --accent-soft: #3a1c13; --on-accent: #1a0904; --brand: #eceef2;
+  --good: #4ade80; --err: #ff7aa2; --warn: #ffe27a; --warn-bg: #2a2407; --warn-line: #8f7a1f; --info: #a8c1ff; --info-bg: #13213f; --info-line: #34508f; --wave: #3b4a5c; --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .25); color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0d1117; --panel: #151b23; --panel-2: #10161d; --text: #e6edf3; --muted: #93a1b1; --line: #263140;
+  --accent: #ff6a45; --accent-2: #ff9a7d; --accent-soft: #3a1c13; --on-accent: #1a0904; --brand: #eceef2;
+  --good: #4ade80; --err: #ff7aa2; --warn: #ffe27a; --warn-bg: #2a2407; --warn-line: #8f7a1f; --info: #a8c1ff; --info-bg: #13213f; --info-line: #34508f; --wave: #3b4a5c; --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .25); color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--f-sans); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* header */
+.top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--line); }
+.top .in { max-width: 1180px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 14px; }
+.logo { width: 40px; height: 27px; flex: none; color: var(--text); }
+.logo .eqb rect { fill: currentColor; transform-origin: center; transform-box: fill-box; animation: eq 1.6s ease-in-out infinite; }
+.logo .eqb rect:nth-child(2) { animation-delay: -.4s } .logo .eqb rect:nth-child(3) { animation-delay: -.8s }
+.logo .od { fill: var(--accent); }
+@keyframes eq { 0%, 100% { transform: scaleY(.45) } 50% { transform: scaleY(1) } }
+.brand { display: flex; flex-direction: column; line-height: 1.2; }
+.brand b { display: flex; align-items: baseline; gap: 7px; }
+.brand .w1 { font: 700 20px/1.1 "Space Grotesk", var(--f-sans); color: var(--text); letter-spacing: -.03em; }
+.brand .w2 { font: 400 15px/1.1 "Space Grotesk", var(--f-sans); color: var(--text); letter-spacing: -.01em; }
+.brand > span { font-size: 12.5px; color: var(--muted); }
+.chip { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px; border-radius: 999px;
+  background: var(--panel); border: 1px solid var(--line); font: 500 12.5px var(--f-mono); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.chip.live .dot { background: var(--good); box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 60%, transparent); animation: ping 2s ease-out infinite; }
+.chip.down .dot { background: var(--err); }
+.chip { color: var(--text); }
+.org { display: flex; align-items: center; padding-left: 14px; border-left: 1px solid var(--line); color: var(--text); opacity: .9; transition: opacity .15s; }
+.org:hover { opacity: 1; }
+.idiap { height: 20px; width: auto; display: block; color: var(--brand); }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 55%, transparent) } 80%, 100% { box-shadow: 0 0 0 7px transparent } }
+
+/* workspace */
+main { max-width: 1180px; margin: 0 auto; padding: 22px 20px 72px; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: 20px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 18px; min-width: 0; }
+.card-h { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.card-h h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.card-h .step { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 600 12px var(--f-mono);
+  background: var(--accent-soft); color: var(--accent); }
+.card-h .r { margin-left: auto; display: flex; gap: 8px; }
+.side { position: sticky; top: 76px; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--panel); border-radius: 9px;
+  padding: 7px 12px; cursor: pointer; transition: border-color .15s, background .15s, transform .1s; font-size: 14px; }
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+.btn.ghost:hover:not(:disabled) { color: var(--text); background: var(--panel-2); border-color: var(--line); }
+.btn svg { width: 16px; height: 16px; flex: none; }
+.ask { width: 100%; justify-content: center; padding: 13px 18px; font-size: 16px; font-weight: 600; border: 0; border-radius: 12px; color: var(--on-accent);
+  background: linear-gradient(120deg, var(--accent), var(--accent-2)); background-size: 180% 100%; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 30%, transparent);
+  transition: background-position .4s, transform .1s, box-shadow .2s; }
+.ask:hover:not(:disabled) { background-position: 100% 0; }
+.ask:disabled { opacity: .45; box-shadow: none; }
+.ask .spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid color-mix(in srgb, var(--on-accent) 35%, transparent);
+  border-top-color: var(--on-accent); animation: rot .8s linear infinite; }
+@keyframes rot { to { transform: rotate(360deg) } }
+.askrow { display: flex; flex-direction: column; gap: 6px; }
+.hint { font-size: 12.5px; color: var(--muted); }
+kbd { font: 11px var(--f-mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: var(--panel-2); }
+.err { color: var(--err); white-space: pre-wrap; margin: 0; min-height: 0; font-size: 14px; }
+.err:not(:empty) { padding: 9px 12px; border-radius: 10px; font-weight: 500; border: 1px solid color-mix(in srgb, var(--err) 50%, transparent);
+  background: color-mix(in srgb, var(--err) 9%, var(--panel)); }
+.err:not(:empty)::before { content: "\26A0\FE0E  "; font-weight: 700; }
+.err:empty { display: none; }
+
+/* clips */
+#slots { display: flex; flex-direction: column; gap: 12px; }
+.slot { border: 1.5px dashed var(--line); border-radius: 12px; padding: 12px; background: var(--panel-2); transition: border-color .2s, background .2s; }
+.slot.drag { border-color: var(--accent); background: var(--accent-soft); }
+.slot.has { border-style: solid; }
+.slot-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.slot-h strong { font-size: 14px; font-weight: 600; min-width: 46px; }
+.file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.info { font: 12px var(--f-mono); color: var(--muted); margin-left: auto; }
+.rec.on { color: var(--err); border-color: var(--err); }
+.rec.on svg { animation: blink 1s ease-in-out infinite; }
+.rec .t { font: 12.5px var(--f-mono); }
+@keyframes blink { 50% { opacity: .3 } }
+.wave { display: block; width: 100%; height: 56px; margin-top: 10px; }
+.drop { margin-top: 10px; height: 56px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+audio { width: 100%; height: 36px; margin-top: 8px; }
+.note { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+/* questions */
+#qs { display: flex; flex-direction: column; gap: 12px; }
+.q { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--panel-2); animation: rise .28s ease-out both; }
+[hidden] { display: none !important; }
+.why { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 9px 12px; border-radius: 10px; font-size: 13.5px; font-weight: 500;
+  border: 1px solid var(--info-line); background: var(--info-bg); color: var(--info); animation: rise .25s ease-out both; }
+.why svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--info); }
+.why.warn { border-color: var(--warn-line); background: var(--warn-bg); color: var(--warn); }
+.why.warn svg { color: var(--warn); }
+.q.need { border-color: var(--warn-line); }
+.q.bad { border-color: var(--err); box-shadow: 0 0 0 3px color-mix(in srgb, var(--err) 18%, transparent); }
+.qhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.seg { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--bg); border: 1px solid var(--line); flex: none; }
+.seg button { border: 0; background: transparent; padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 13px; color: var(--muted); transition: background .15s, color .15s; }
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--text); font-weight: 500; box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
+.type { display: none; }
+input[type=text], textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); transition: border-color .15s, box-shadow .15s; }
+input[type=text]:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.instr { flex: 1 1 220px; min-width: 0; font-weight: 500; }
+label.xl { display: block; font-size: 12.5px; color: var(--muted); margin: 10px 0 4px; }
+textarea { min-height: 76px; resize: vertical; font-size: 14px; line-height: 1.5; }
+.del { padding: 6px 8px; }
+
+/* answers */
+.empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 26px 10px; color: var(--muted); }
+.empty svg { width: 120px; height: 44px; }
+.empty svg rect { fill: var(--wave); transform-origin: center; transform-box: fill-box; animation: eq 2.2s ease-in-out infinite; }
+#answers { display: flex; flex-direction: column; gap: 12px; }
+.a { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--panel-2); animation: rise .4s cubic-bezier(.2, .7, .2, 1) both; }
+.a h3 { margin: 0 0 4px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.kind { font: 500 10.5px var(--f-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--accent); margin-bottom: 4px; }
+.verdict { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin: 0 0 10px; }
+.verdict b { font-size: 28px; line-height: 1.15; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.verdict span { color: var(--muted); font-size: 13.5px; }
+.verdict .conf { position: relative; margin-left: auto; font: 500 12px var(--f-mono); color: var(--accent-2); background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); border-radius: 999px; padding: 2px 9px; cursor: help; }
+.conf .qm { display: inline-grid; place-items: center; width: 14px; height: 14px; margin-left: 2px; border-radius: 50%; font-size: 10px;
+  background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.conf .tip { position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; width: min(300px, 78vw); padding: 10px 12px;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow);
+  font: 13px/1.45 var(--f-sans); text-align: left; white-space: normal; opacity: 0; visibility: hidden; transition: opacity .12s; }
+.conf .tip b { color: var(--accent-2); margin-right: 4px; }
+.conf:hover .tip, .conf:focus-visible .tip, .conf.open .tip { opacity: 1; visibility: visible; }
+.a { position: relative; }
+.a:hover, .a:focus-within, .a:has(.conf.open) { z-index: 6; }  /* the popover above the next answer card */
+.themebtn { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line);
+  background: var(--panel); color: var(--text); cursor: pointer; padding: 0; }
+.themebtn:hover { border-color: var(--accent); }
+.themebtn svg { width: 16px; height: 16px; }
+.bar { display: grid; grid-template-columns: minmax(70px, 36%) 1fr 48px; gap: 10px; align-items: center; margin: 4px 0; font-size: 13.5px; }
+.bar .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar .track { height: 8px; background: color-mix(in srgb, var(--wave) 30%, transparent); border-radius: 99px; overflow: hidden; }
+.bar .fill { display: block; height: 100%; width: 0; border-radius: 99px; background: color-mix(in srgb, var(--accent) 45%, var(--wave)); transition: width .8s cubic-bezier(.2, .7, .2, 1); }
+.bar.top .fill { background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+.bar.top .t { font-weight: 600; }
+.bar .v { text-align: right; font: 12.5px var(--f-mono); color: var(--muted); }
+.meta { display: flex; gap: 12px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+details summary { cursor: pointer; }
+pre { overflow: auto; max-height: 320px; font: 12px var(--f-mono); background: var(--panel-2); padding: 10px; border-radius: 8px; border: 1px solid var(--line); }
+/* modes */
+.modes { display: flex; padding: 4px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); gap: 4px; }
+.modes button { flex: 1; border: 0; background: transparent; padding: 9px 12px; border-radius: 9px; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; gap: 1px; transition: background .2s, color .2s; }
+.modes button small { font-size: 11.5px; font-weight: 400; opacity: .85; }
+.modes button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.presets button { border: 1px solid var(--line); background: var(--panel-2); border-radius: 999px; padding: 4px 11px; font-size: 13px; cursor: pointer; color: var(--muted); transition: border-color .15s, color .15s; }
+.presets button:hover { border-color: var(--accent); color: var(--text); }
+#prompt { min-height: 92px; font-size: 15px; }
+.gen { font-size: 16.5px; line-height: 1.6; white-space: pre-wrap; margin: 4px 0 0; }
+.gen .caret { display: inline-block; width: 2px; height: 1.1em; background: var(--accent); vertical-align: -3px; margin-left: 1px; animation: blink 1s steps(1) infinite; }
+.gen-p { font-size: 13.5px; color: var(--muted); margin: 0 0 8px; }
+.gen-p b { color: var(--text); font-weight: 500; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+
+@media (max-width: 900px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; }
+}
+@media (max-width: 520px) { .brand span { display: none; } .idiap { height: 15px; } .org { padding-left: 10px; } .top .in, main { padding-left: 14px; padding-right: 14px; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <svg class="logo" viewBox="1.75 11.75 60.5 40.5" aria-hidden="true"><rect x="4" y="14" width="56" height="36" rx="18" fill="none" stroke="currentColor" stroke-width="4.5"/><g class="eqb"><rect x="14.5" y="27" width="4" height="10" rx="2"/><rect x="21" y="22" width="4" height="20" rx="2"/><rect x="27.5" y="25.5" width="4" height="13" rx="2"/></g><circle class="od" cx="43" cy="32" r="8"/></svg>
+  <div class="brand"><b><span class="w1">Optio</span><span class="w2">Audio-Jev</span></b><span>Ask decision questions about a clip: choice, yes / no, rating</span></div>
+  <button class="themebtn" id="theme" type="button" aria-label="Switch between light and dark" title="Light / dark"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+  <span class="chip" id="chip" title="Model answering on this server"><span class="dot"></span><span id="model">connecting…</span></span>
+  <a class="org" href="https://www.idiap.ch/" target="_blank" rel="noopener" title="Idiap Research Institute"><svg class="idiap" viewBox="0 0 1072 222" role="img" aria-label="Idiap Research Institute" xmlns="http://www.w3.org/2000/svg" style="fill-rule:evenodd;clip-rule:evenodd"> <g transform="matrix(1,0,0,1,-132.88,-88.57)"> <g> <rect x="132.88" y="132.89" width="33.24" height="132.97" style="fill:currentColor;"/> <rect x="351.37" y="132.89" width="33.24" height="132.97" style="fill:currentColor;"/> <path d="M289.71,145.97C278.66,137.78 265.02,132.87 250.21,132.87C213.5,132.87 183.73,162.64 183.73,199.35C183.73,236.06 213.5,265.83 250.21,265.83C265.02,265.83 278.65,260.93 289.71,252.74L289.71,265.84L322.95,265.84L322.95,88.57L289.71,88.57L289.71,145.97ZM250.21,232.6C231.85,232.6 216.97,217.75 216.97,199.36C216.97,180.97 231.86,166.12 250.21,166.12C268.56,166.12 283.45,181.01 283.45,199.36C283.45,217.71 268.56,232.6 250.21,232.6Z" style="fill:currentColor;fill-rule:nonzero;"/> <path d="M511.32,145.98C500.27,137.79 486.63,132.88 471.82,132.88C435.11,132.88 405.34,162.65 405.34,199.36C405.34,236.07 435.11,265.84 471.82,265.84C486.63,265.84 500.26,260.94 511.32,252.75L511.32,265.84L544.56,265.84L544.56,132.87L511.32,132.87L511.32,145.98ZM471.82,232.61C453.46,232.61 438.58,217.76 438.58,199.37C438.58,180.98 453.47,166.13 471.82,166.13C490.17,166.13 505.06,181.02 505.06,199.37C505.06,217.72 490.17,232.61 471.82,232.61Z" style="fill:currentColor;fill-rule:nonzero;"/> <path d="M642.59,132.89C627.78,132.89 614.15,137.79 603.09,145.99L603.09,132.89L569.85,132.89L569.85,310.18L603.09,310.18L603.09,252.77C614.14,260.96 627.78,265.86 642.59,265.86C679.3,265.86 709.07,236.12 709.07,199.38C709.07,162.64 679.3,132.9 642.59,132.9L642.59,132.89ZM642.59,232.61C624.23,232.61 609.35,217.76 609.35,199.37C609.35,180.98 624.24,166.13 642.59,166.13C660.94,166.13 675.83,181.02 675.83,199.37C675.83,217.72 660.94,232.61 642.59,232.61Z" style="fill:currentColor;fill-rule:nonzero;"/> </g> <g> <path d="M807.52,164.35C806.22,163.31 804.46,162.58 802.26,162.17C803.29,161.84 804.28,161.4 805.22,160.82C807.11,159.67 808.63,158.1 809.78,156.11C810.93,154.12 811.5,151.82 811.5,149.21C811.5,144.15 809.84,140.17 806.52,137.25C803.2,134.34 798.63,132.88 792.8,132.88L775.56,132.88L775.56,187.3L785.06,187.3L785.06,166.84L792.8,166.84C794.89,166.84 796.54,167.04 797.74,167.45C798.94,167.86 799.83,168.6 800.42,169.67C801.01,170.74 801.38,172.25 801.53,174.19L802.68,187.3L812.18,187.3L810.88,171.97C810.57,168.44 809.45,165.9 807.51,164.34L807.52,164.35ZM799.35,155.96C797.79,157.39 795.53,158.11 792.57,158.11L785.06,158.11L785.06,141.63L792.57,141.63C795.53,141.63 797.79,142.33 799.35,143.74C800.91,145.15 801.69,147.18 801.69,149.83C801.69,152.48 800.91,154.53 799.35,155.96Z" style="fill:currentColor;fill-rule:nonzero;"/> <path d="M835.8,164.24L859.1,164.24L859.1,155.81L835.8,155.81L835.8,141.63L860.02,141.63L860.02,132.89L826.29,132.89L826.29,187.31L860.63,187.31L860.63,178.57L835.8,178.57L835.8,164.24Z" style="fill:currentColor;fill-rule:nonzero;"/> <path d="M904.58,159.87C902.1,158.34 898.74,157.01 894.5,155.88C891.43,155.11 889.06,154.35 887.37,153.58C885.68,152.81 884.5,151.95 883.81,150.97C883.12,150 882.77,148.77 882.77,147.29C882.77,145.2 883.54,143.5 885.07,142.19C886.6,140.89 888.67,140.24 891.28,140.24C893.22,140.24 894.87,140.65 896.22,141.47C897.57,142.29 898.65,143.42 899.44,144.88C900.23,146.34 900.76,148.06 901.01,150.05L910.74,149.59C910.38,145.91 909.42,142.73 907.87,140.05C906.31,137.37 904.18,135.3 901.47,133.84C898.76,132.38 895.49,131.66 891.66,131.66C887.83,131.66 884.44,132.32 881.66,133.65C878.87,134.98 876.75,136.86 875.3,139.28C873.84,141.71 873.12,144.56 873.12,147.83C873.12,150.74 873.68,153.16 874.81,155.07C875.93,156.99 877.67,158.58 880.02,159.86C882.37,161.14 885.39,162.26 889.06,163.23C892.48,164.15 895.12,165.1 896.95,166.07C898.79,167.04 900.07,168.09 900.78,169.21C901.5,170.33 901.85,171.66 901.85,173.2C901.85,174.63 901.49,175.86 900.78,176.88C900.06,177.9 899.03,178.67 897.68,179.18C896.32,179.69 894.68,179.95 892.74,179.95C890.7,179.95 888.89,179.53 887.34,178.69C885.78,177.85 884.53,176.6 883.58,174.93C882.63,173.27 881.98,171.19 881.63,168.68L871.97,169.22C872.28,173.16 873.27,176.57 874.96,179.45C876.65,182.34 878.96,184.57 881.9,186.16C884.84,187.74 888.3,188.54 892.29,188.54C896.28,188.54 899.62,187.9 902.48,186.62C905.34,185.34 907.56,183.53 909.15,181.18C910.73,178.83 911.53,176.1 911.53,172.98C911.53,170.07 910.99,167.54 909.92,165.39C908.85,163.24 907.07,161.4 904.59,159.87L904.58,159.87Z" style="fill:currentColor;fill-rule:nonzero;"/> <path d="M958.73,178.57L933.9,178.57L933.9,164.24L957.2,164.24L957.2,155.81L933.9,155.81L933.9,141.63L958.12,141.63L958.12,132.89L924.4,132.89L924.4,187.31L958.73,187.31L958.73,178.57Z" style="fill:currentColor;fill-rule:nonzero;"/> <path d="M983.95,132.89L968.47,187.31L978.2,187.31L981.63,174.43L998.06,174.43L1001.49,187.31L1011.22,187.31L995.74,132.89L983.94,132.89L983.95,132.89ZM983.9,165.93L989.85,143.63L995.8,165.93L983.9,165.93Z" style="fill:currentColor;fill-rule:nonzero;"/> <path d="M1030.32,166.84L1038.06,166.84C1040.15,166.84 1041.8,167.04 1043,167.45C1044.2,167.86 1045.09,168.6 1045.68,169.67C1046.27,170.74 1046.64,172.25 1046.79,174.19L1047.94,187.3L1057.44,187.3L1056.14,171.97C1055.83,168.44 1054.71,165.9 1052.77,164.34C1051.47,163.3 1049.71,162.57 1047.51,162.16C1048.54,161.83 1049.53,161.39 1050.47,160.81C1052.36,159.66 1053.88,158.09 1055.03,156.1C1056.18,154.11 1056.75,151.81 1056.75,149.2C1056.75,144.14 1055.09,140.16 1051.77,137.24C1048.45,134.33 1043.88,132.87 1038.05,132.87L1020.81,132.87L1020.81,187.29L1030.31,187.29L1030.31,166.83L1030.32,166.84ZM1030.32,141.63L1037.83,141.63C1040.79,141.63 1043.05,142.33 1044.61,143.74C1046.17,145.15 1046.95,147.18 1046.95,149.83C1046.95,152.48 1046.17,154.53 1044.61,155.96C1043.05,157.39 1040.79,158.11 1037.83,158.11L1030.32,158.11L1030.32,141.63Z" style="fill:currentColor;fill-rule:nonzero;"/> <path d="M1094.62,176.85C1092.83,178.92 1090.71,179.95 1088.26,179.95C1085.81,179.95 1083.85,179.18 1082.24,177.65C1080.63,176.12 1079.42,173.87 1078.6,170.91C1077.78,167.95 1077.37,164.37 1077.37,160.18C1077.37,155.99 1077.78,152.34 1078.6,149.37C1079.42,146.41 1080.63,144.15 1082.24,142.59C1083.85,141.03 1085.85,140.25 1088.26,140.25C1090.67,140.25 1092.64,141.21 1094.35,143.12C1096.06,145.04 1097.25,147.83 1097.91,151.51L1107.64,151.05C1106.67,144.87 1104.47,140.09 1101.05,136.72C1097.63,133.35 1093.36,131.66 1088.25,131.66C1083.81,131.66 1080.05,132.82 1076.98,135.15C1073.91,137.48 1071.58,140.76 1069.97,145C1068.36,149.24 1067.56,154.3 1067.56,160.18C1067.56,166.06 1068.37,171.04 1069.97,175.28C1071.58,179.52 1073.92,182.79 1076.98,185.09C1080.05,187.39 1083.8,188.54 1088.25,188.54C1093.56,188.54 1097.95,186.75 1101.4,183.17C1104.85,179.59 1107.03,174.59 1107.95,168.15L1098.22,167.77C1097.61,171.76 1096.41,174.78 1094.62,176.85Z" style="fill:currentColor;fill-rule:nonzero;"/> <path d="M1127.5,164.32L1146.51,164.32L1146.51,187.31L1156.02,187.31L1156.02,132.89L1146.51,132.89L1146.51,155.58L1127.5,155.58L1127.5,132.89L1118,132.89L1118,187.31L1127.5,187.31L1127.5,164.32Z" style="fill:currentColor;fill-rule:nonzero;"/> <path d="M775.55,220.17L787.97,220.17L787.97,257.12L775.55,257.12L775.55,265.86L809.89,265.86L809.89,257.12L797.47,257.12L797.47,220.17L809.89,220.17L809.89,211.44L775.55,211.44L775.55,220.17Z" style="fill:currentColor;fill-rule:nonzero;"/> <path d="M851.43,250.53L834.95,211.44L824.76,211.44L824.76,265.86L833.96,265.86L833.96,226.77L850.44,265.86L860.63,265.86L860.63,211.44L851.43,211.44L851.43,250.53Z" style="fill:currentColor;fill-rule:nonzero;"/> <path d="M904.58,238.42C902.1,236.89 898.74,235.56 894.5,234.43C891.43,233.66 889.06,232.9 887.37,232.13C885.68,231.36 884.5,230.49 883.81,229.52C883.12,228.55 882.77,227.32 882.77,225.84C882.77,223.75 883.54,222.05 885.07,220.74C886.6,219.44 888.67,218.79 891.28,218.79C893.22,218.79 894.87,219.2 896.22,220.02C897.57,220.84 898.65,221.97 899.44,223.43C900.23,224.89 900.76,226.61 901.01,228.6L910.74,228.14C910.38,224.46 909.42,221.28 907.87,218.6C906.31,215.92 904.18,213.85 901.47,212.39C898.76,210.93 895.49,210.21 891.66,210.21C887.83,210.21 884.44,210.87 881.66,212.2C878.87,213.53 876.75,215.41 875.3,217.83C873.84,220.26 873.12,223.11 873.12,226.38C873.12,229.29 873.68,231.71 874.81,233.62C875.93,235.54 877.67,237.13 880.02,238.41C882.37,239.69 885.39,240.81 889.06,241.78C892.48,242.7 895.12,243.65 896.95,244.62C898.79,245.59 900.07,246.64 900.78,247.76C901.5,248.88 901.85,250.21 901.85,251.75C901.85,253.18 901.49,254.41 900.78,255.43C900.06,256.45 899.03,257.22 897.68,257.73C896.32,258.24 894.68,258.5 892.74,258.5C890.7,258.5 888.89,258.08 887.34,257.23C885.78,256.39 884.53,255.14 883.58,253.47C882.63,251.81 881.98,249.73 881.63,247.22L871.97,247.76C872.28,251.7 873.27,255.11 874.96,257.99C876.65,260.88 878.96,263.11 881.9,264.7C884.84,266.28 888.3,267.08 892.29,267.08C896.28,267.08 899.62,266.44 902.48,265.16C905.34,263.88 907.56,262.07 909.15,259.72C910.73,257.37 911.53,254.64 911.53,251.52C911.53,248.61 910.99,246.08 909.92,243.93C908.85,241.78 907.07,239.94 904.59,238.41L904.58,238.42Z" style="fill:currentColor;fill-rule:nonzero;"/> <path d="M920.87,220.17L936.05,220.17L936.05,265.86L945.55,265.86L945.55,220.17L960.73,220.17L960.73,211.44L920.87,211.44L920.87,220.17Z" style="fill:currentColor;fill-rule:nonzero;"/> <path d="M972.68,220.17L985.1,220.17L985.1,257.12L972.68,257.12L972.68,265.86L1007.02,265.86L1007.02,257.12L994.6,257.12L994.6,220.17L1007.02,220.17L1007.02,211.44L972.68,211.44L972.68,220.17Z" style="fill:currentColor;fill-rule:nonzero;"/> <path d="M1018.98,220.17L1034.15,220.17L1034.15,265.86L1043.66,265.86L1043.66,220.17L1058.83,220.17L1058.83,211.44L1018.98,211.44L1018.98,220.17Z" style="fill:currentColor;fill-rule:nonzero;"/> <path d="M1097.15,247.61C1097.15,251.09 1096.37,253.77 1094.81,255.66C1093.25,257.55 1090.96,258.5 1087.95,258.5C1084.94,258.5 1082.65,257.55 1081.09,255.66C1079.53,253.77 1078.75,251.09 1078.75,247.61L1078.75,211.43L1069.25,211.43L1069.25,247C1069.25,253.39 1070.9,258.33 1074.19,261.83C1077.49,265.33 1082.07,267.08 1087.95,267.08C1093.83,267.08 1098.41,265.33 1101.71,261.83C1105.01,258.33 1106.65,253.39 1106.65,247L1106.65,211.43L1097.15,211.43L1097.15,247.61Z" style="fill:currentColor;fill-rule:nonzero;"/> <path d="M1117.08,220.17L1132.26,220.17L1132.26,265.86L1141.76,265.86L1141.76,220.17L1156.94,220.17L1156.94,211.44L1117.08,211.44L1117.08,220.17Z" style="fill:currentColor;fill-rule:nonzero;"/> <path d="M1179.16,257.12L1179.16,242.78L1202.46,242.78L1202.46,234.35L1179.16,234.35L1179.16,220.17L1203.38,220.17L1203.38,211.44L1169.66,211.44L1169.66,265.86L1203.99,265.86L1203.99,257.12L1179.16,257.12Z" style="fill:currentColor;fill-rule:nonzero;"/> </g> </g> </svg></a>
+</div></header>
+
+<main>
+  <div class="col">
+    <section class="card">
+      <div class="card-h"><span class="step">1</span><h2>Audio</h2>
+        <div class="r"><button class="btn ghost" id="addclip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add clip</button></div></div>
+      <div id="slots"></div>
+      <p id="pairnote" class="note" hidden>Two clips: the questions are about both clips together.
+        <button class="link" id="sameq">Use the same-speaker question</button></p>
+    </section>
+
+    <div class="modes" id="modes" role="group" aria-label="Mode">
+      <button type="button" data-mode="decide" aria-pressed="true">Decisions<small>choice · yes / no · rating, with probabilities</small></button>
+      <button type="button" data-mode="gen" aria-pressed="false">Free text<small>the same model answers in its own words</small></button>
+    </div>
+
+    <section class="card" id="gencard" hidden>
+      <div class="card-h"><span class="step">2</span><h2>Prompt</h2></div>
+      <textarea id="prompt" placeholder="Ask anything about the audio"></textarea>
+      <div class="presets" id="presets"></div>
+      <p class="note">Same weights as the decision mode: the backbone writes through its original language-model head, which the decision readout never uses. Greedy decoding, up to 256 tokens.</p>
+    </section>
+
+    <section class="card" id="qcard">
+      <div class="card-h"><span class="step">2</span><h2>Questions</h2>
+        <div class="r">
+          <button class="btn ghost" id="share" title="Copy a link that opens this page with these questions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>Copy link</button>
+          <button class="btn" id="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add question</button>
+        </div></div>
+      <div id="qs"></div>
+      <p class="note">Options and levels: one per line. Rating levels go lowest first. Ask as many questions as you like in one go.</p>
+    </section>
+  </div>
+
+  <div class="col side">
+    <div class="askrow">
+      <button class="ask" id="ask" disabled><span id="asklabel">Ask</span></button>
+      <div class="hint" style="display:flex;justify-content:space-between;gap:8px"><span id="status">Add a clip to start</span><span><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span></div>
+    </div>
+    <p id="why" class="why" role="status" aria-live="polite" hidden></p>
+    <p id="error" class="err"></p>
+    <section class="card" id="results">
+      <div class="card-h"><span class="step">3</span><h2>Answers</h2></div>
+      <div id="answers">
+        <div class="empty" id="empty">
+          <svg viewBox="0 0 120 44" aria-hidden="true">
+            <rect x="2" y="14" width="6" height="16" rx="3"/><rect x="14" y="8" width="6" height="28" rx="3" style="animation-delay:-.2s"/>
+            <rect x="26" y="4" width="6" height="36" rx="3" style="animation-delay:-.4s"/><rect x="38" y="12" width="6" height="20" rx="3" style="animation-delay:-.6s"/>
+            <rect x="50" y="6" width="6" height="32" rx="3" style="animation-delay:-.8s"/><rect x="62" y="10" width="6" height="24" rx="3" style="animation-delay:-1s"/>
+            <rect x="74" y="2" width="6" height="40" rx="3" style="animation-delay:-1.2s"/><rect x="86" y="12" width="6" height="20" rx="3" style="animation-delay:-1.4s"/>
+            <rect x="98" y="8" width="6" height="28" rx="3" style="animation-delay:-1.6s"/><rect x="110" y="15" width="6" height="14" rx="3" style="animation-delay:-1.8s"/>
+          </svg>
+          <div>Answers appear here, with the probability of every option.</div>
+        </div>
+      </div>
+      <div class="meta" id="meta" hidden>
+        <details><summary class="hint">Raw response</summary><pre id="raw"></pre></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+// clip length for people: 8.4 s, 10 min 47 s, 1 h 02 min
+const dur = (s) => { if (s < 60) return `${s.toFixed(1)} s`; const t = Math.round(s), p = (n) => String(n).padStart(2, "0");
+  return t < 3600 ? `${Math.floor(t / 60)} min ${p(t % 60)} s` : `${Math.floor(t / 3600)} h ${p(Math.floor(t % 3600 / 60))} min`; };
+const MAX_CLIPS = 2;
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let modelId = null, recorder = null, chunks = [];
+const clips = [];  // [{el, b64, peaks}]
+
+// default questions: answerable for any clip, whatever it contains
+const EXAMPLES = [
+  { type: "choice", instructions: "What does this clip mainly contain?", extra: "speech\nmusic\nother sounds" },
+  { type: "noul", instructions: "Was this recorded indoors?", extra: "" },
+  { type: "score", instructions: "How would you rate the overall quality of the speech?", extra: "bad\npoor\nfair\ngood\nexcellent" },
+];
+const SAME_SPEAKER = { type: "noul", instructions: "Are these two recordings spoken by the same person?",
+                       extra: "both recordings contain the voice of the same speaker" };
+
+const ICON = {
+  warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17.5v.01"/></svg>',
+  info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg>',
+  mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+};
+const PRESETS = ["Describe this audio in one sentence.", "Transcribe the speech.", "What emotion does the speaker convey, and why?",
+  "Where might this have been recorded?", "What instruments can you hear?", "Is this speech real or synthetic? Explain."];
+let mode = "decide";
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll(".modes button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
+  $("gencard").hidden = m !== "gen"; $("qcard").hidden = m === "gen";
+  $("asklabel").textContent = m === "gen" ? "Generate" : "Ask";
+  if (typeof refreshClips === "function" && $("status")) refreshClips();
+}
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+// ---------- audio clips ----------
+function refreshClips() {
+  clips.forEach((c, i) => {
+    c.el.querySelector("strong").textContent = clips.length > 1 ? `Clip ${i + 1}` : "Clip";
+    c.el.querySelector(".rm").hidden = clips.length === 1;
+  });
+  $("addclip").hidden = clips.length >= MAX_CLIPS;
+  $("pairnote").hidden = clips.length < 2;
+  const audio = !!(clips.length && clips.every(c => c.b64));
+  let why = !modelId ? "Waiting for the model…" : !audio ? (clips.length > 1 ? "Add both clips to start" : "Add a clip to start") : "";
+  if (!why && mode === "gen" && !$("prompt").value.trim()) why = "Write a prompt or pick one below";
+  if (!why && mode !== "gen") {
+    const { questions, problems } = buildQuestions(false);
+    why = problems.length ? problems[0] : !Object.keys(questions).length ? "Add a question to start" : "";
+  }
+  const busyNow = $("ask").dataset.busy === "1";
+  $("ask").disabled = !!why || busyNow;
+  // say why the button is disabled where people look: a callout under it (amber for something to fix)
+  const show = !!why && !busyNow && !!modelId;
+  $("why").hidden = !show;
+  if (show) {
+    const fix = /^Question \d+:/.test(why);
+    $("why").className = "why" + (fix ? " warn" : "");
+    $("why").innerHTML = (fix ? ICON.warn : ICON.info) + `<span>${esc(why)}</span>`;
+  }
+  if (!busyNow) $("status").textContent = !modelId ? (why || "Waiting for the model…") : why ? "Not ready yet" : "Ready";
+}
+
+function recIdle(btn) { clearInterval(btn._t); btn.classList.remove("on"); btn.innerHTML = ICON.mic; btn.title = "Record from the microphone"; btn.setAttribute("aria-label", btn.title); }
+function recOn(btn) {
+  const t0 = Date.now(); btn.classList.add("on"); btn.innerHTML = ICON.stop + '<span class="t">0:00</span>';
+  btn.title = "Stop recording"; btn.setAttribute("aria-label", btn.title);
+  btn._t = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000);
+    btn.querySelector(".t").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }, 250);
+}
+
+function drawWave(canvas, peaks, progress) {
+  const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w) return;
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  const g = canvas.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+  const n = Math.max(1, Math.floor(w / 4)), acc = css("--accent"), base = css("--wave");
+  for (let i = 0; i < n; i++) {
+    const p = peaks[Math.floor(i / n * peaks.length)] || 0, bh = Math.max(2, p * (h - 4));
+    g.fillStyle = (progress != null && i / n <= progress) ? acc : base;
+    if (progress == null) g.fillStyle = acc;
+    g.globalAlpha = progress == null ? 0.85 : 1;
+    g.beginPath(); g.roundRect ? g.roundRect(i * 4, (h - bh) / 2, 2.4, bh, 1.2) : g.rect(i * 4, (h - bh) / 2, 2.4, bh); g.fill();
+  }
+}
+function live(canvas, stream) {  // level meter while recording
+  const ctx = new (window.AudioContext || window.webkitAudioContext)(), an = ctx.createAnalyser();
+  an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an);
+  const buf = new Uint8Array(an.fftSize), hist = [];
+  let on = true;
+  (function tick() {
+    if (!on) return;
+    an.getByteTimeDomainData(buf);
+    let m = 0; for (const v of buf) m = Math.max(m, Math.abs(v - 128) / 128);
+    hist.push(Math.min(1, m * 1.6)); if (hist.length > 160) hist.shift();
+    drawWave(canvas, hist.length < 160 ? [...Array(160 - hist.length).fill(0), ...hist] : hist);
+    requestAnimationFrame(tick);
+  })();
+  return () => { on = false; ctx.close(); };
+}
+
+function addClip() {
+  if (clips.length >= MAX_CLIPS) return;
+  const el = document.createElement("div"); el.className = "slot";
+  el.innerHTML = `<div class="slot-h"><strong>Clip</strong>
+      <label class="btn">${ICON.up}<span>Upload</span><input type="file" accept="audio/*" class="file"></label>
+      <button class="btn rec"></button>
+      <span class="info"></span>
+      <button class="btn ghost rm" title="Remove this clip" aria-label="Remove this clip">${ICON.x}</button></div>
+    <div class="drop">Drop an audio file here, upload one, or record</div>
+    <canvas class="wave" hidden></canvas>
+    <audio controls hidden></audio>`;
+  const c = { el, b64: null, peaks: null };
+  clips.push(c); $("slots").appendChild(el);
+  el.querySelector(".file").onchange = async (e) => { const f = e.target.files[0]; if (f) setAudio(c, await f.arrayBuffer(), f.name); };
+  el.querySelector(".rm").onclick = () => { clips.splice(clips.indexOf(c), 1); el.remove(); refreshClips(); };
+  el.addEventListener("dragover", (e) => { e.preventDefault(); el.classList.add("drag"); });
+  el.addEventListener("dragleave", () => el.classList.remove("drag"));
+  el.addEventListener("drop", async (e) => { e.preventDefault(); el.classList.remove("drag");
+    const f = e.dataTransfer.files[0]; if (f) setAudio(c, await f.arrayBuffer(), f.name); });
+  const pl = el.querySelector("audio"), cv = el.querySelector(".wave");
+  pl.ontimeupdate = () => c.peaks && drawWave(cv, c.peaks, pl.duration ? pl.currentTime / pl.duration : 0);
+  cv.onclick = (e) => { if (pl.duration) { pl.currentTime = (e.offsetX / cv.clientWidth) * pl.duration; pl.play(); } };
+  const btn = el.querySelector(".rec"); recIdle(btn);
+  btn.onclick = async () => {
+    if (recorder && recorder.state === "recording") { if (recorder._clip === c) recorder.stop(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recorder = new MediaRecorder(stream); recorder._clip = c; chunks = [];
+      el.querySelector(".drop").hidden = true; cv.hidden = false; pl.hidden = true;
+      const stopLive = live(cv, stream);
+      recorder.ondataavailable = (e) => chunks.push(e.data);
+      recorder.onstop = async () => {
+        stopLive(); stream.getTracks().forEach(t => t.stop()); recIdle(btn);
+        setAudio(c, await new Blob(chunks).arrayBuffer(), "recording");
+      };
+      recorder.start(); recOn(btn);
+    } catch (e) { $("error").textContent = "Microphone not available: " + e.message; }
+  };
+  refreshClips();
+}
+$("addclip").onclick = addClip;
+
+// any audio the browser can decode -> 16 kHz mono 16-bit WAV (base64), plus waveform peaks
+async function toWav16k(arrayBuf) {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const dec = await ctx.decodeAudioData(arrayBuf); ctx.close();
+  const len = Math.ceil(dec.duration * 16000);
+  const off = new OfflineAudioContext(1, Math.max(len, 1), 16000);
+  const src = off.createBufferSource(); src.buffer = dec; src.connect(off.destination); src.start();
+  const x = (await off.startRendering()).getChannelData(0);
+  const buf = new ArrayBuffer(44 + x.length * 2), v = new DataView(buf);
+  const w = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + x.length * 2, true); w(8, "WAVE"); w(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, "data"); v.setUint32(40, x.length * 2, true);
+  for (let i = 0; i < x.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 0x7fff, true);
+  let bin = ""; const bytes = new Uint8Array(buf);
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  const N = 240, step = Math.max(1, Math.floor(x.length / N)), peaks = [];
+  for (let i = 0; i < N; i++) { let m = 0; for (let j = i * step; j < Math.min(x.length, (i + 1) * step); j++) m = Math.max(m, Math.abs(x[j])); peaks.push(m); }
+  const top = Math.max(...peaks, 1e-3);
+  return { b64: btoa(bin), seconds: dec.duration, url: URL.createObjectURL(new Blob([buf], { type: "audio/wav" })), peaks: peaks.map(p => p / top) };
+}
+
+async function setAudio(c, arrayBuf, label) {
+  $("error").textContent = "";
+  try {
+    const r = await toWav16k(arrayBuf);
+    c.b64 = r.b64; c.peaks = r.peaks; c.el.classList.add("has");
+    const pl = c.el.querySelector("audio"), cv = c.el.querySelector(".wave");
+    pl.src = r.url; pl.hidden = false; cv.hidden = false; c.el.querySelector(".drop").hidden = true;
+    c.el.querySelector(".info").textContent = `${label.length > 28 ? label.slice(0, 26) + "…" : label} · ${dur(r.seconds)}`;
+    requestAnimationFrame(() => drawWave(cv, r.peaks, 0));
+  } catch (e) { $("error").textContent = "Could not decode this audio in the browser: " + e.message; }
+  refreshClips();
+}
+window.addEventListener("resize", () => clips.forEach(c => {
+  const pl = c.el.querySelector("audio");
+  if (c.peaks) drawWave(c.el.querySelector(".wave"), c.peaks, pl.duration ? pl.currentTime / pl.duration : 0);
+}));
+
+// ---------- questions ----------
+const TYPES = [["choice", "Choice"], ["noul", "Yes / no"], ["score", "Rating"]];
+function addQuestion(q) {
+  q = q || { type: "choice", instructions: "", extra: "" };
+  const d = document.createElement("div"); d.className = "q";
+  d.innerHTML = `<div class="qhead"><div class="seg" role="group" aria-label="Question type">${TYPES.map(([v, t]) =>
+      `<button type="button" data-v="${v}" aria-pressed="false">${t}</button>`).join("")}</div>
+    <select class="type" aria-hidden="true" tabindex="-1">${TYPES.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select>
+    <input type="text" class="instr" placeholder="Type a question about the audio">
+    <button class="btn ghost del" title="Remove this question" aria-label="Remove this question">${ICON.x}</button></div>
+    <label class="xl"></label><textarea class="extra"></textarea>`;
+  const sel = d.querySelector(".type");
+  sel.value = q.type;
+  d.querySelector(".instr").value = q.instructions;
+  d.querySelector(".extra").value = q.extra || "";
+  const relabel = () => {
+    const t = sel.value, ta = d.querySelector(".extra");
+    d.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === t)));
+    d.querySelector(".xl").textContent = t === "noul" ? "What “yes” means (optional)" : t === "score" ? "Levels, lowest first (2–10; empty = very low … very high)" : "Options, one per line (at least two)";
+    ta.placeholder = t === "noul" ? "e.g. someone is laughing" : t === "score" ? DEFAULT_SCALE.join("\n") : "one option per line";
+    ta.style.minHeight = t === "noul" ? "40px" : "76px";
+  };
+  d.querySelectorAll(".seg button").forEach(b => b.onclick = () => { sel.value = b.dataset.v; relabel(); refreshClips(); });
+  relabel();
+  d.querySelector(".del").onclick = () => { d.remove(); refreshClips(); };
+  d.addEventListener("input", () => d.classList.remove("bad"));
+  d.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => d.classList.remove("bad")));
+  $("qs").appendChild(d);
+  refreshClips();
+  return d;
+}
+$("qs").addEventListener("input", () => refreshClips());
+$("prompt").addEventListener("input", () => refreshClips());
+$("add").onclick = () => addQuestion().querySelector(".instr").focus();
+$("sameq").onclick = () => { $("qs").innerHTML = ""; addQuestion(SAME_SPEAKER); };
+
+const DEFAULT_SCALE = ["very low", "low", "moderate", "high", "very high"];  // generic, used when a rating has no levels
+// Build the request from the cards and check it here, so problems are reported in plain words next to the card
+// (the API's own messages name questions by their request id, e.g. "q1").
+function buildQuestions(mark = true) {
+  const out = {}, problems = [], cards = {}; let i = 0, n = 0;
+  for (const d of document.querySelectorAll(".q")) {
+    n++; d.classList.remove(mark ? "bad" : "need");
+    const type = d.querySelector(".type").value, instructions = d.querySelector(".instr").value.trim();
+    const lines = d.querySelector(".extra").value.split("\n").map(s => s.trim()).filter(Boolean);
+    const bad = (msg) => { d.classList.add(mark ? "bad" : "need"); problems.push(`Question ${n}: ${msg}`); };
+    if (!instructions) { if (lines.length) bad("type the question itself in the top field."); continue; }
+    const dup = lines.find((l, j) => lines.findIndex(m => m.toLowerCase() === l.toLowerCase()) !== j);
+    if (type === "choice" && lines.length < 2) { bad(lines.length ? "add at least one more option (one per line)." : "add the options to choose from, one per line."); continue; }
+    if (type === "score" && lines.length === 1) { bad("a rating needs at least two levels, lowest first (or leave it empty for very low … very high)."); continue; }
+    if (type === "score" && lines.length > 10) { bad(`a rating can have at most 10 levels (this one has ${lines.length}).`); continue; }
+    if (type === "choice" && lines.length > 255) { bad(`at most 255 options (this one has ${lines.length}).`); continue; }
+    if (dup && type !== "noul") { bad(`“${dup}” is listed twice.`); continue; }
+    const id = "q" + (++i); cards[id] = n;
+    if (type === "choice") out[id] = { type, instructions, criteria: Object.fromEntries(lines.map(l => [l, null])) };
+    else if (type === "score") out[id] = { type, instructions, criteria: lines.length ? lines : DEFAULT_SCALE };
+    else out[id] = lines.length ? { type, instructions, criteria: { true: lines.join(" ") } } : { type, instructions };
+  }
+  return { questions: out, problems, cards };
+}
+// Rewrite "q3: ..." in a server message as "Question <card number>: ..." and mark that card.
+function friendly(msg, cards) {
+  return msg.replace(/\b(q\d+):\s*/g, (m, id) => {
+    const n = cards[id]; if (!n) return m;
+    const d = document.querySelectorAll(".q")[n - 1]; if (d) d.classList.add("bad");
+    return `Question ${n}: `;
+  });
+}
+
+// ---------- links: questions + number of clips in the URL fragment (#q=<base64url JSON>), never sent to the server ----------
+const b64u = { enc: (s) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""),
+               dec: (s) => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/")))) };
+function currentSpec() {
+  return { clips: clips.length, questions: [...document.querySelectorAll(".q")].map(d => ({
+    type: d.querySelector(".type").value, instructions: d.querySelector(".instr").value, extra: d.querySelector(".extra").value })) };
+}
+function specFromHash() {
+  const m = location.hash.match(/[#&]q=([^&]+)/);
+  if (!m) return null;
+  try {
+    let spec = JSON.parse(b64u.dec(m[1]));
+    if (Array.isArray(spec)) spec = { clips: 1, questions: spec };
+    return spec.questions && spec.questions.length ? spec : null;
+  } catch (e) { $("error").textContent = "Could not read the questions in this link."; return null; }
+}
+function loadSpec(spec) {
+  $("qs").innerHTML = ""; spec.questions.forEach(addQuestion);
+  while (clips.length < Math.min(spec.clips || 1, MAX_CLIPS)) addClip();
+}
+addClip();
+loadSpec(specFromHash() || { clips: 1, questions: EXAMPLES });
+window.addEventListener("hashchange", () => { const s = specFromHash(); if (s) loadSpec(s); });
+$("share").onclick = async () => {
+  const url = location.origin + location.pathname + "#q=" + b64u.enc(JSON.stringify(currentSpec()));
+  history.replaceState(null, "", url);
+  try { await navigator.clipboard.writeText(url); $("status").textContent = "Link copied"; }
+  catch (e) { $("status").textContent = "Link is in the address bar"; }
+};
+
+// ---------- ask + results ----------
+function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch])); }
+function bars(probs, labels, top) {
+  return Object.entries(probs).map(([k, p]) =>
+    `<div class="bar${k === top ? " top" : ""}"><span class="t" title="${esc(labels[k] ?? k)}">${esc(labels[k] ?? k)}</span>
+     <span class="track"><span class="fill" data-w="${(100 * p).toFixed(1)}"></span></span>
+     <span class="v">${(100 * p).toFixed(1)}%</span></div>`).join("");
+}
+function countUp(el, to, digits) {
+  if (REDUCED) { el.textContent = to.toFixed(digits); return; }
+  const t0 = performance.now(), dur = 700;
+  (function f(t) { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = (to * e).toFixed(digits); if (k < 1) requestAnimationFrame(f); })(t0);
+}
+// confidence as in Hugging Face decision models: 0 = no better than chance, 1 = certain (choice: comparable across
+// any number of options; rating: how concentrated the rating is). The bars are the calibrated probabilities.
+const CONF_TIP = {
+  noul: "How sure the model is of the answer it gives, yes or no, from 0 (a 50 / 50 coin flip) to 1 (certain): |P(yes) − P(no)|, the same as for a choice between two options. 70% yes and 70% no both give 0.40.",
+  choice: "How sure the model is of the answer it gives, from 0 (no better than chance) to 1 (certain): (p − 1/K) / (1 − 1/K), with p the probability of the answer and K the number of options, so it compares across any number of options: 70% gives 0.40 with 2 options and 0.60 with 4.",
+  score: "How sure the model is about the rating, from 0 (as spread out as a uniform guess) to 1 (all probability on one level): how concentrated the levels are around the most likely one.",
+};
+const conf = (a) => a.confidence == null ? "" : `<button type="button" class="conf" aria-label="confidence ${a.confidence.toFixed(2)}, what does it mean?">confidence ${a.confidence.toFixed(2)} <span class="qm" aria-hidden="true">?</span><span class="tip" role="tooltip"><b>Confidence</b> ${CONF_TIP[a.type]} Defined as in Hugging Face decision models. It is not a probability: chance is 0. The bars below are the calibrated probabilities: an answer given 80% is right about 80% of the time.</span></button>`;
+function render(res, questions) {
+  const out = [], counters = [];
+  let n = 0;
+  for (const [id, a] of Object.entries(res.answers)) {
+    const title = esc(questions[id].instructions), delay = `style="animation-delay:${(n++) * 70}ms"`;
+    if (a.type === "noul") {
+      const yes = a.noul >= 0.5;
+      out.push(`<div class="a" ${delay}><div class="kind">Yes / no</div><h3>${title}</h3>
+        <div class="verdict"><b>${yes ? "Yes" : "No"}</b><span>probability ${(100 * (yes ? a.noul : 1 - a.noul)).toFixed(0)}%</span>${conf(a)}</div>` +
+        bars({ yes: a.noul, no: 1 - a.noul }, {}, yes ? "yes" : "no") + `</div>`);
+    } else if (a.type === "choice") {
+      out.push(`<div class="a" ${delay}><div class="kind">Choice</div><h3>${title}</h3>
+        <div class="verdict"><b>${esc(a.choice)}</b><span>probability ${(100 * a.probabilities[a.choice]).toFixed(0)}%</span>${conf(a)}</div>` +
+        bars(a.probabilities, {}, a.choice) + `</div>`);
+    } else {
+      const top = Object.entries(a.probabilities).sort((x, y) => y[1] - x[1])[0][0];
+      counters.push([id, a.value]);
+      out.push(`<div class="a" ${delay}><div class="kind">Rating</div><h3>${title}</h3>
+        <div class="verdict"><b data-count="${id}">${a.value.toFixed(2)}</b><span>on a ${a.range[0]}–${a.range[1]} scale</span>${conf(a)}</div>` +
+        bars(a.probabilities, a.legend, top) + `</div>`);
+    }
+  }
+  const notes = [...(res.warnings || []).map(w => "⚠ " + w), ...(res.info || [])];
+  if (notes.length) out.push(`<p class="hint">${notes.map(esc).join("<br>")}</p>`);
+  $("answers").innerHTML = out.join("");
+  $("raw").textContent = JSON.stringify(res, null, 1);
+  $("meta").hidden = false;
+  counters.forEach(([id, v]) => countUp($("answers").querySelector(`[data-count="${id}"]`), v, 2));
+  requestAnimationFrame(() => requestAnimationFrame(() =>
+    $("answers").querySelectorAll(".fill").forEach(f => f.style.width = f.dataset.w + "%")));
+}
+
+function busy(on) {
+  $("ask").dataset.busy = on ? "1" : "";
+  $("asklabel").textContent = on ? "Listening…" : (mode === "gen" ? "Generate" : "Ask");
+  const sp = $("ask").querySelector(".spin");
+  if (on && !sp) $("ask").insertAdjacentHTML("afterbegin", '<span class="spin" aria-hidden="true"></span>');
+  if (!on && sp) sp.remove();
+}
+function typeOut(el, text) {
+  if (REDUCED) { el.textContent = text; return; }
+  el.textContent = ""; const caret = document.createElement("span"); caret.className = "caret";
+  const node = document.createTextNode(""); el.append(node, caret);
+  let i = 0; const step = Math.max(1, Math.round(text.length / 120));
+  (function f() { i = Math.min(text.length, i + step); node.data = text.slice(0, i);
+    if (i < text.length) setTimeout(f, 18); else setTimeout(() => caret.remove(), 900); })();
+}
+async function generate() {
+  const prompt = $("prompt").value.trim();
+  if (!prompt) { $("error").textContent = "Write a prompt first."; return; }
+  const assets = {}, keys = [];
+  clips.forEach((c, i) => { const k = "clip-" + (i + 1); assets[k] = { type: "audio", format: "wav", data_base64: c.b64 }; keys.push(k); });
+  busy(true); $("asklabel").textContent = "Writing…"; $("ask").disabled = true; $("status").textContent = "Generating…"; $("error").textContent = "";
+  try {
+    const t0 = performance.now();
+    const r = await fetch("/v1/generate", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: modelId, state: keys.length === 1 ? keys[0] : keys, prompt, max_new_tokens: 256, assets }) });
+    const res = await r.json();
+    if (!r.ok) throw new Error((res.error && res.error.message) || r.statusText);
+    $("answers").innerHTML = `<div class="a"><div class="kind">Free text · LM head</div><p class="gen-p">${esc(prompt)}</p><p class="gen" id="gentext"></p></div>`;
+    // plain-text display of the model's light markdown (bold markers, "*" bullets)
+    const plain = (res.text || "(empty answer)").replace(/\*\*(.+?)\*\*/g, "$1").replace(/^\s*[*-]\s+/gm, "• ");
+    typeOut($("gentext"), plain);
+    $("raw").textContent = JSON.stringify(res, null, 1); $("meta").hidden = false;
+    busy(false); setMode("gen"); refreshClips();
+    $("status").textContent = `${res.usage.output_tokens} tokens in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+  } catch (e) { busy(false); setMode("gen"); refreshClips(); $("error").textContent = e.message; }
+}
+$("ask").onclick = async () => {
+  if (mode === "gen") return generate();
+  const { questions, problems, cards } = buildQuestions();
+  if (problems.length) { $("error").textContent = problems.join("\n"); document.querySelector(".q.bad")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+  if (!Object.keys(questions).length) { $("error").textContent = "Add at least one question (type it in the top field of a card)."; return; }
+  const assets = {}, keys = [];
+  clips.forEach((c, i) => { const k = "clip-" + (i + 1); assets[k] = { type: "audio", format: "wav", data_base64: c.b64 }; keys.push(k); });
+  busy(true); $("ask").disabled = true; $("status").textContent = `Asking ${Object.keys(questions).length} question(s)…`; $("error").textContent = "";
+  try {
+    const t0 = performance.now();
+    const r = await fetch("/v1/systemone", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: modelId, state: keys.length === 1 ? keys[0] : keys, questions, assets }) });
+    const res = await r.json();
+    if (!r.ok) throw new Error((res.error && res.error.message) || r.statusText);
+    render(res, questions); busy(false); refreshClips();
+    $("status").textContent = `Answered in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+  } catch (e) { busy(false); refreshClips(); $("error").textContent = friendly(e.message, cards); }
+};
+document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !$("ask").disabled) $("ask").click(); });
+
+document.querySelectorAll(".modes button").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$("presets").innerHTML = PRESETS.map(t => `<button type="button">${esc(t)}</button>`).join("");
+// theme: follows the system until the button is used, then remembered in this browser
+{
+  const root = document.documentElement;
+  try { const t = localStorage.getItem("optio-theme"); if (t) root.dataset.theme = t; } catch (e) {}
+  $("theme").onclick = () => {
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("optio-theme", root.dataset.theme); } catch (e) {}
+  };
+}
+// confidence popover: hover on desktop; click / tap toggles it (also on touch screens); a click elsewhere closes it
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".conf");
+  document.querySelectorAll(".conf.open").forEach(x => { if (x !== b) x.classList.remove("open"); });
+  if (b) b.classList.toggle("open");
+});
+$("presets").querySelectorAll("button").forEach(b => b.onclick = () => { $("prompt").value = b.textContent; $("prompt").focus(); refreshClips(); });
+$("prompt").value = PRESETS[0];
+if (/[#&]mode=gen/.test(location.hash)) setMode("gen");
+fetch("/v1/models").then(r => r.json()).then(m => {
+  const info = m.data[0];
+  modelId = info.id; $("chip").classList.add("live");
+  $("model").textContent = modelId + (info.backend ? " · " + ({vllm: "vLLM", transformers: "transformers"}[info.backend] || info.backend) : "");
+  if (m.data[0].generate === false) { $("modes").hidden = true; if (mode === "gen") setMode("decide"); }
+  refreshClips();
+}).catch(() => { $("model").textContent = "model unavailable"; $("chip").classList.add("down"); refreshClips(); });
+</script>
+</body>
+</html>

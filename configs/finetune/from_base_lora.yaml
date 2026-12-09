@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: Copyright © 2026 Idiap Research Institute
+# SPDX-FileContributor: Sergio Burdisso <sergio.burdisso@idiap.ch>
+# SPDX-License-Identifier: Apache-2.0
+
+
+# Train Optio from scratch on your own data with a base audio LLM (no released weights), LoRA.
+backbone: qwen2-audio            # or qwen3-omni
+train: $OPTIO_DATA/mydata/train.jsonl
+val: {mydata: $OPTIO_DATA/mydata/val.jsonl}
+test: {mydata: $OPTIO_DATA/mydata/test.jsonl}
+out: $OPTIO_RUNS/scratch/qwen2-audio_mydata
+mode: lora
+readout: optio
+lr: 1.0e-4
+head_lr: 1.0e-4
+warmup: 100
+max_steps: 4000
+batch_size: 8
+eval_every: 500

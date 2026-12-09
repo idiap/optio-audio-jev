@@ -1,0 +1,40 @@
+inside a bus
+a cafe
+inside a car
+a crowded indoor space
+inside an elevator
+a kitchen
+a park
+a residential area
+a restaurant
+a restroom
+a street
+inside a subway train
+a subway station
+a bass
+a brass instrument
+a flute
+a guitar
+a keyboard instrument
+a mallet percussion instrument
+an organ
+a reed instrument
+a bowed string instrument
+a synthesizer lead
+a human voice
+breathing
+coughing
+crying
+laughing
+screaming
+sneezing
+yawning
+neutral
+joy
+surprise
+anger
+sadness
+disgust
+fear
+a male speaker
+a female speaker

@@ -1,0 +1,65 @@
+% SPDX-FileCopyrightText: Copyright © 2026 Idiap Research Institute
+% SPDX-FileContributor: Sergio Burdisso <sergio.burdisso@idiap.ch>
+% SPDX-License-Identifier: CC-BY-4.0
+% "How Optio works" figure of the README. Build: tectonic -X compile optio-how-it-works.tex,
+% then pdftocairo -png -r 220 -singlefile optio-how-it-works.pdf optio-how-it-works and pdftocairo -svg.
+\documentclass[border=12pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\definecolor{optc}{HTML}{F0441C}
+\pagecolor{white}
+\begin{document}
+\begin{tikzpicture}[
+  font=\small, >=Stealth, x=1cm, y=1cm,
+  tok/.style={draw=black!45, fill=white, inner sep=3pt, minimum height=6.5mm, font=\small\ttfamily, anchor=west},
+  opt/.style={tok, draw=optc!90!black, text=optc!90!black, line width=0.8pt, fill=optc!6},
+  dec/.style={draw=black!55, dashed, fill=white, inner sep=3pt, minimum height=6.5mm, font=\small, anchor=east},
+  bb/.style={draw=black!50, rounded corners=6pt, fill=black!8, inner sep=0pt},
+  state/.style={circle, draw=black!70, fill=white, inner sep=0pt, minimum size=3mm},
+  note/.style={font=\footnotesize, text=black!60, align=center},
+]
+\def\W{18.2}
+% prompt
+\node[tok] (a) at (0, 0) {<audio>};
+\node[tok, right=1.2mm of a] (q) {Where was this recorded?};
+\node[tok, right=1.2mm of q] (t1) {a cafe};
+\node[opt, right=0.4mm of t1] (o1) {[OPT]};
+\node[tok, right=1.2mm of o1] (t2) {a park};
+\node[opt, right=0.4mm of t2] (o2) {[OPT]};
+\node[tok, right=1.2mm of o2] (t3) {on a street};
+\node[opt, right=0.4mm of t3] (o3) {[OPT]};
+\node[dec] (d) at (\W, 0) {decision};
+\node[note, anchor=south west] at (0, 0.45) {the prompt: audio, question, and your options, each followed by an [OPT] token};
+% model
+\node[bb, fit={(0,-0.85) (\W,-1.55)}] (m) {};
+\node at (m.center) {audio LLM (one forward pass, no text generated)};
+\foreach \n in {a, q, t1, t2, t3} \draw[black!20] (\n.south) -- (\n.south |- m.north);
+\foreach \n in {o1, o2, o3, d} \draw[->, thick] (\n.south) -- (\n.south |- m.north);
+% states
+\foreach \n in {o1, o2, o3, d} {
+  \node[state] (s\n) at ($(\n.south |- m.south)+(0,-0.55)$) {};
+  \draw (\n.south |- m.south) -- (s\n);
+}
+\node[note, anchor=east] at ($(so1.west)+(-0.25,0)$) {each option's hidden state\\(at its [OPT])};
+\node[note, anchor=west] at ($(sd.east)+(0.2,0)$) {the decision's\\hidden state};
+% compare
+\node[circle, draw=optc!85!black, fill=optc!15, line width=0.8pt, minimum size=8mm, font=\footnotesize, align=center]
+  (cmp) at ($(so2)+(0,-1.9)$) {};
+\node[note, text=optc!85!black, anchor=east] at ($(cmp.west)+(-0.15,0)$) {how close is the decision\\to each option?};
+\foreach \n in {so1, so2, so3} \draw[->] (\n) -- (cmp);
+\draw[->] (sd) |- (cmp.east);
+% probabilities
+\begin{scope}[shift={($(cmp.south)+(-2.6,-0.75)$)}]
+  \foreach \lab/\p/\i in {a cafe/0.03/0, a park/0.02/1, on a street/0.95/2} {
+    \node[anchor=east, font=\small\ttfamily] at (0, -\i*0.5) {\lab};
+    \fill[optc!80] (0.15, -\i*0.5-0.13) rectangle ++(\p*4.2+0.03, 0.26);
+    \node[anchor=west, font=\small] at (\p*4.2+0.3, -\i*0.5) {\p};
+  }
+\end{scope}
+\draw[->] (cmp.south) -- ++(0,-0.45);
+\end{tikzpicture}
+\end{document}
