@@ -13,7 +13,7 @@ description = "Optio: decisions about audio from option tokens (choice, yes/no, 
 readme = "README.md"
 license = "Apache-2.0"
 authors = [{ name = "Sergio Burdisso", email = "sergio.burdisso@idiap.ch" }]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 # exact versions used for the paper: requirements.txt
 dependencies = [
   "torch>=2.6",

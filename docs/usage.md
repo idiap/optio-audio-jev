@@ -25,7 +25,7 @@ To serve a model over HTTP instead, see [Serving over HTTP](serving.md).
 | --- | --- | --- |
 | GPU memory to run the model (bf16) | ~18 GB (e.g. one RTX 3090 / 4090, A100, H100) | ~65 GB: one 80 GB GPU, or two smaller GPUs with `OPTIO_DEVICE_MAP=balanced` |
 | Download | ~16 GB (the full fine-tuned model) | ~84 MB of adapters, plus the base model Qwen3-Omni-30B-A3B-Instruct (about 70 GB) on first use |
-| Python / packages | Python 3.10+, PyTorch with CUDA, transformers ≥ 5.22 | same |
+| Python / packages | Python 3.11+, PyTorch with CUDA, transformers ≥ 5.22 | same |
 
 Install the `optio` package (it brings the right versions of transformers, peft and the other dependencies):
 
