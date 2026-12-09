@@ -13,9 +13,8 @@ SPDX-License-Identifier: Apache-2.0
 
 ### An Open, Truly Unified Interface for Audio Decisions
 
-[![CI](https://github.com/idiap/optio-audio-jev/actions/workflows/ci.yml/badge.svg)](https://github.com/idiap/optio-audio-jev/actions/workflows/ci.yml)
 [![Paper](https://img.shields.io/badge/arXiv-2612.04027-b31b1b.svg)](https://arxiv.org/abs/2612.04027)
-[![Models](https://img.shields.io/badge/%F0%9F%A4%97%20Models-Optio--Audio--Jev-ffcc00.svg)](https://huggingface.co/collections/Idiap/optio-audio-jev) [![System One API](https://img.shields.io/badge/API-System%20One-6f42c1.svg)](https://docs.typesafe.ai/api/system-one) [![transformers decision pipeline](https://img.shields.io/badge/%F0%9F%A4%97%20transformers-decision%20pipeline-ffcc00.svg)](https://huggingface.co/blog/decision) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab.svg?logo=python&logoColor=white)](pyproject.toml) [![Code and weights: Apache-2.0](https://img.shields.io/badge/code%20%26%20weights-Apache--2.0-2ea44f.svg)](LICENSE)
+[![Models](https://img.shields.io/badge/%F0%9F%A4%97%20Models-Optio--Audio--Jev-ffcc00.svg)](https://huggingface.co/collections/Idiap/optio-audio-jev) [![System One API](https://img.shields.io/badge/API-System%20One-6f42c1.svg)](https://docs.typesafe.ai/api/system-one) [![transformers decision pipeline](https://img.shields.io/badge/%F0%9F%A4%97%20transformers-decision%20pipeline-ffcc00.svg)](https://huggingface.co/blog/decision) [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab.svg?logo=python&logoColor=white)](pyproject.toml) [![Code and weights: Apache-2.0](https://img.shields.io/badge/code%20%26%20weights-Apache--2.0-2ea44f.svg)](LICENSE) [![CI](https://github.com/idiap/optio-audio-jev/actions/workflows/ci.yml/badge.svg)](https://github.com/idiap/optio-audio-jev/actions/workflows/ci.yml)
 
 **2 open models** · **3 decision types** · **any number of options** · **one forward pass** · **decisions and text in one model**
 
