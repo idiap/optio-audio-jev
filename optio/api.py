@@ -230,6 +230,7 @@ class OptioModel:
     chunk = 16  # questions per forward pass; halved (and kept) when a pass runs out of GPU memory
     prefix_cache = False  # run the clip's shared prompt prefix once per request (backbone.encode_prefix)
     temperature = None    # {type: T} from optio-calibrate (set from the model's config)
+    quantize = None       # "fp8" when loaded with quantize="fp8"
 
     def __init__(self, bb, head, cfg, name=None):
         from .model import prompt_cfg, public_name
@@ -240,11 +241,15 @@ class OptioModel:
         self.temperature = cfg.get("temperature")  # {type: T} from optio-calibrate, or None
 
     @classmethod
-    def from_pretrained(cls, path_or_repo, device="cuda", name=None, revision=None, weights="best_weights.pt"):
-        """Hub id (e.g. idiap/Optio-Qwen2-Audio-7B), export folder or training run folder."""
+    def from_pretrained(cls, path_or_repo, device="cuda", name=None, revision=None, weights="best_weights.pt",
+                        quantize=None):
+        """Hub id (e.g. idiap/Optio-Qwen2-Audio-7B), export folder or training run folder. quantize="fp8": FP8
+        weights for the language model: less memory, slower (optio.backbone.quantization_config)."""
         from .model import load_model
-        bb, head, cfg = load_model(path_or_repo, device, weights=weights, revision=revision)
-        return cls(bb, head, cfg, name)
+        bb, head, cfg = load_model(path_or_repo, device, weights=weights, revision=revision, quantize=quantize)
+        model = cls(bb, head, cfg, name)
+        model.quantize = quantize
+        return model
 
     def describe(self):
         """Public facts behind the model id for /v1/models: base checkpoint and readout."""
@@ -255,6 +260,8 @@ class OptioModel:
             d["base_model"] = base
         if self.temperature:
             d["temperature"] = self.temperature
+        if self.quantize:
+            d["quantize"] = self.quantize
         return d
 
     def _forward(self, exs):

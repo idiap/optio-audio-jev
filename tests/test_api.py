@@ -361,3 +361,18 @@ def test_max_questions():
            "assets": {"c": {"type": "audio", "format": "wav", "data_base64": _wav_b64()}}}
     status, body = systemone(model, req, max_questions=1)
     assert status == 422 and "at most 1 questions" in body["error"]["message"]
+
+
+def test_quantization_config(monkeypatch):
+    import torch
+    from optio.backbone import quantization_config
+    assert quantization_config(None, ("lm_head",)) is None
+    with pytest.raises(ValueError):
+        quantization_config("int4", ("lm_head",))
+    monkeypatch.setattr(torch, "__version__", "2.6.0+cu124")
+    with pytest.raises(RuntimeError, match="PyTorch 2.9"):
+        quantization_config("fp8", ("lm_head",))
+    monkeypatch.setattr(torch, "__version__", "2.9.1+cu126")
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    cfg = quantization_config("fp8", ("lm_head",))
+    assert cfg.modules_to_not_convert == ["lm_head"]

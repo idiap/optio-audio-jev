@@ -161,12 +161,17 @@ def load_weights(path, weights="best_weights.pt"):
     return torch.load(path / weights, map_location="cpu", weights_only=True)
 
 
-def load_model(path_or_repo, device="cuda", weights="best_weights.pt", revision=None):
-    """(backbone, readout, config) in eval mode, ready for inference."""
+def load_model(path_or_repo, device="cuda", weights="best_weights.pt", revision=None, quantize=None):
+    """(backbone, readout, config) in eval mode, ready for inference. quantize="fp8": FP8 weights for the language
+    model (optio.backbone.quantization_config); for released models and export folders, and LoRA training runs."""
     path = resolve(path_or_repo, revision)
     cfg = load_config(path)
     cfg["grad_ckpt"] = False
-    bb = BACKBONES[cfg["backbone"]](cfg["model_id"]).to(device)
+    if quantize and cfg.get("mode") == "full" and not is_export(path):
+        raise ValueError("quantize: a full fine-tuning run keeps its backbone in best_weights.pt; export it first "
+                         "(optio-export RUN OUT) and quantize the export")
+    kw = {"quantize": quantize} if quantize else {}
+    bb = BACKBONES[cfg["backbone"]](cfg["model_id"], **kw).to(device)
     head = make_head(cfg, bb, device)
     setup_trainable(cfg, bb, head, verbose=False)  # recreates the LoRA modules, so that their weights load
     load_trainable_state(bb, head, load_weights(path, weights))

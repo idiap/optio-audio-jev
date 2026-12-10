@@ -33,6 +33,7 @@ dependencies = [
 data = ["pyarrow", "gdown"]          # dataset preparation (MMAU / MMSU parquet files, PodSarc download)
 generation = ["jiwer", "pycocoevalcap"]  # open-ended generation scores
 vllm = ["vllm>=0.34,<0.35"]          # faster serving (optio.vllm); tested with vLLM 0.34.0
+fp8 = ["torch>=2.9", "transformers[kernels]>=5.22,<6"]  # --quantize fp8: the FP8 kernel needs Triton 3.5 (torch 2.9)
 dev = ["pytest", "pre-commit", "reuse"]
 
 [project.scripts]

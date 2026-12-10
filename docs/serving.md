@@ -55,6 +55,7 @@ Options:
 | `--gpu-memory-utilization` | 0.9 | vLLM only: share of the GPU's memory vLLM reserves at start |
 | `--tensor-parallel-size` | 1 | vLLM only: number of GPUs to split the model over |
 | `--max-model-len` | 8192 (Qwen2-Audio), 32768 (Qwen3-Omni) | vLLM only: longest prompt, in tokens; 32768 covers 40 min of audio with up to about 200 short options; Qwen3-Omni reads up to 65536 |
+| `--quantize fp8` | off | transformers only: FP8 weights for the language model; Qwen3-Omni then fits one 40 or 48 GB GPU, but runs slower ([Using the models](usage.md#speed-and-memory)) |
 | `--max-audio-seconds S` | no limit | longest clip accepted, in seconds; longer clips get `audio_too_long` |
 | `--max-questions N` | 128 | at most N questions per request |
 | `--rate-limit N` | no limit | per client, at most N questions per minute; a free-text request counts as 10 |

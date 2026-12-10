@@ -161,6 +161,8 @@ def main(argv=None):
     ap.add_argument("--out", required=True, help="predictions (.jsonl); with --merge: metrics (.json)")
     ap.add_argument("--weights", default="best_weights.pt", help="weights file of a training run")
     ap.add_argument("--batch-size", type=int, default=8)
+    ap.add_argument("--quantize", choices=["fp8"], help="FP8 weights for the language model (GPU of compute "
+                    "capability 8.9+)")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--shard", type=int, default=0)
     ap.add_argument("--num-shards", type=int, default=1)
@@ -177,7 +179,7 @@ def main(argv=None):
     if not (a.model and a.manifest):
         ap.error("MODEL and --manifest are required")
     from .model import load_model, prompt_cfg
-    bb, head, cfg = load_model(a.model, weights=a.weights)
+    bb, head, cfg = load_model(a.model, weights=a.weights, quantize=a.quantize)
     temperature = None if a.no_temperature else cfg.get("temperature")
     if temperature:
         print(f"temperatures {temperature}", flush=True)

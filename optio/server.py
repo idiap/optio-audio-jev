@@ -5,7 +5,7 @@
 """HTTP server compatible with Jev's System One API (standard library only).
 
     optio-serve MODEL [--host 127.0.0.1] [--port 8000] [--name NAME] [--generate] [--demo] [--pack DIR]
-                      [--backend auto|vllm|transformers]
+                      [--backend auto|vllm|transformers] [--quantize fp8]
                       [--max-audio-seconds S] [--max-questions N] [--rate-limit N] [--max-pending N]
                       [--trust-proxy auto|yes|no]
 
@@ -301,8 +301,8 @@ def choose_backend(a):
     """(backend, why transformers was chosen or None) for the parsed arguments of optio-serve."""
     if a.backend != "auto":
         return a.backend, None
-    if a.generate or a.prefix_cache:
-        return "transformers", "--generate and --prefix-cache need it"
+    if a.generate or a.prefix_cache or getattr(a, "quantize", None):
+        return "transformers", "--generate, --prefix-cache and --quantize need it"
     from . import vllm
     if not vllm.installed():
         return "transformers", 'vLLM is not installed (pip install "optio-audio-jev[vllm]" serves faster)'
@@ -334,6 +334,9 @@ def main(argv=None):
     ap.add_argument("--tensor-parallel-size", type=int, default=1, help="vllm backend: GPUs to split the model over")
     ap.add_argument("--max-model-len", type=int, default=None,
                     help="vllm backend: longest prompt in tokens (default 8192 Qwen2-Audio, 32768 Qwen3-Omni)")
+    ap.add_argument("--quantize", choices=["fp8"], help="transformers backend: FP8 weights for the language model, so "
+                    "Qwen3-Omni fits one 40 or 48 GB GPU, but slower (GPU of compute capability 8.9+, e.g. L4, L40S, "
+                    "RTX 4090, H100; PyTorch 2.9+)")
     ap.add_argument("--max-audio-seconds", type=float, help="longest clip accepted, in seconds (default: no limit)")
     ap.add_argument("--max-questions", type=int,
                     help=f"at most N questions per request (default and maximum {MAX_QUESTIONS})")
@@ -352,21 +355,22 @@ def main(argv=None):
     if why:
         print(f"backend transformers: {why}", flush=True)
     if a.backend == "vllm":
-        if a.generate or a.prefix_cache:
-            ap.error("--generate and --prefix-cache are not available with --backend vllm")
+        if a.generate or a.prefix_cache or getattr(a, "quantize", None):
+            ap.error("--generate, --prefix-cache and --quantize are not available with --backend vllm")
         from .vllm import OptioVLLM
         kw = {"max_model_len": a.max_model_len} if a.max_model_len else {}
         model = OptioVLLM.from_pretrained(a.model, name=a.name, gpu_memory_utilization=a.gpu_memory_utilization,
                                           tensor_parallel_size=a.tensor_parallel_size, **kw)
     else:
-        model = OptioModel.from_pretrained(a.model, device=a.device, name=a.name)
+        model = OptioModel.from_pretrained(a.model, device=a.device, name=a.name, quantize=a.quantize)
         model.chunk = max(1, a.chunk)
         model.prefix_cache = a.prefix_cache
     names = [model.name]
     print(f"serving {model.name} ({a.backend}): API http://{a.host}:{a.port}/v1/systemone"
           + (f"  demo http://{a.host}:{a.port}/" if a.demo else "")
           + (f"  pack http://{a.host}:{a.port}/pack/" if a.pack else "")
-          + f"  generate {'on' if a.generate else 'off'}  prefix cache {'on' if a.prefix_cache else 'off'}", flush=True)
+          + f"  generate {'on' if a.generate else 'off'}  prefix cache {'on' if a.prefix_cache else 'off'}"
+          + (f"  quantize {a.quantize}" if a.quantize else ""), flush=True)
     limits = [f"clips up to {a.max_audio_seconds:g} s" if a.max_audio_seconds else "",
               f"{a.max_questions} questions per request" if a.max_questions else "",
               f"{a.rate_limit} questions/min per client (trust proxy: {a.trust_proxy})" if a.rate_limit else "",

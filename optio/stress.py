@@ -156,6 +156,8 @@ def main(argv=None):
     ap.add_argument("--data", default=os.environ.get("OPTIO_DATA"), help="data root (default: $OPTIO_DATA)")
     ap.add_argument("--out", help="output folder (default: MODEL/stress)")
     ap.add_argument("--batch-size", type=int, default=8)
+    ap.add_argument("--quantize", choices=["fp8"], help="FP8 weights for the language model (GPU of compute "
+                    "capability 8.9+)")
     a = ap.parse_args(argv)
     if not a.data:
         ap.error("--data or OPTIO_DATA is required")
@@ -163,7 +165,7 @@ def main(argv=None):
     if not out:
         ap.error("--out is required for a Hub model")
     from .model import load_model, prompt_cfg
-    bb, head, cfg = load_model(a.model)
+    bb, head, cfg = load_model(a.model, quantize=a.quantize)
     R = Runner(bb, head, prompt_cfg(cfg), out, a.batch_size)
     fns = {"option-counts": option_counts, "many-options": many_options, "robustness": robustness, "probe": probe,
            "score-levels": score_levels}

@@ -11,6 +11,13 @@ decisions never need it, and kept aside so that free-text generation stays avail
 
 OPTIO_DEVICE_MAP (e.g. "balanced") splits a model's layers over all visible GPUs (naive model parallelism, for
 GPUs smaller than the model's footprint). Unset: the model goes on one GPU.
+
+quantize="fp8" (inference only) stores the language model's large weights in FP8 (transformers'
+FineGrainedFP8Config, 128 x 128 blocks, quantized while loading): the dense layers of Qwen2-Audio, the experts of
+Qwen3-Omni (the bulk of its 30B parameters). The audio encoder, the audio adaptor, the LM head, the router and the
+LoRA-adapted attention stay in bf16. Needs a GPU of compute capability 8.9 or more (L4, L40S, RTX 4090, H100),
+PyTorch 2.9 or later (the FP8 kernel transformers downloads needs its Triton) and the kernels package
+(pip install "optio-audio-jev[fp8]").
 """
 import copy
 import os
@@ -63,22 +70,45 @@ def env_device_map():
     return os.environ.get("OPTIO_DEVICE_MAP") or None
 
 
+QUANTIZE = ("fp8",)
+
+
+def quantization_config(quantize, keep):
+    """transformers quantization config for quantize (None or "fp8"); keep: modules left in bf16 (patterns of
+    FineGrainedFP8Config.modules_to_not_convert: a prefix, a regex from the start, or a suffix)."""
+    if not quantize:
+        return None
+    if quantize not in QUANTIZE:
+        raise ValueError(f"quantize must be one of {QUANTIZE}, got {quantize!r}")
+    if tuple(int(x) for x in torch.__version__.split("+")[0].split(".")[:2]) < (2, 9):
+        raise RuntimeError(f"quantize='fp8' needs PyTorch 2.9 or later (its FP8 kernel needs Triton 3.5); this is "
+                           f"{torch.__version__}")
+    if torch.cuda.is_available() and torch.cuda.get_device_capability() < (8, 9):
+        raise RuntimeError("quantize='fp8' needs a GPU of compute capability 8.9 or more (L4, L40S, RTX 4090, H100); "
+                           f"this one is {'.'.join(map(str, torch.cuda.get_device_capability()))}")
+    from transformers import FineGrainedFP8Config
+    return FineGrainedFP8Config(modules_to_not_convert=list(keep))
+
+
 class Qwen2AudioBackbone(nn.Module):
     """Qwen2-Audio-7B-Instruct (or a checkpoint with the same architecture, e.g. an exported Optio model)."""
 
     name = "qwen2-audio"
     default_model_id = "Qwen/Qwen2-Audio-7B-Instruct"
     sharded = False  # True when the model is split over several GPUs by device_map
+    fp8_keep = (r".*audio_tower", r".*multi_modal_projector", "lm_head")  # bf16 under quantize="fp8"
 
-    def __init__(self, model_id=None, dtype=torch.bfloat16, attn="sdpa"):
+    def __init__(self, model_id=None, dtype=torch.bfloat16, attn="sdpa", quantize=None):
         super().__init__()
         from transformers import AutoProcessor, Qwen2AudioForConditionalGeneration
 
         model_id = model_id or self.default_model_id
         self.processor = AutoProcessor.from_pretrained(model_id)
         dm = env_device_map()
+        qc = quantization_config(quantize, self.fp8_keep)
         self.model = Qwen2AudioForConditionalGeneration.from_pretrained(
-            model_id, torch_dtype=dtype, attn_implementation=attn, device_map=dm)
+            model_id, torch_dtype=dtype, attn_implementation=attn, device_map=dm or ("cuda" if qc else None),
+            quantization_config=qc)
         self.sharded = dm is not None
         # The LM head (0.64B parameters) is detached: decisions read hidden states only. Kept as a plain
         # attribute (not a parameter) for free-text generation.
@@ -204,8 +234,10 @@ class Qwen3OmniBackbone(Qwen2AudioBackbone):
 
     name = "qwen3-omni"
     default_model_id = "Qwen/Qwen3-Omni-30B-A3B-Instruct"
+    # bf16 under quantize="fp8": everything but the experts (attention carries the LoRA adapters)
+    fp8_keep = (r".*audio_tower", r".*visual", r".*self_attn", r".*mlp\.gate", r".*shared_expert", "lm_head")
 
-    def __init__(self, model_id=None, dtype=torch.bfloat16, attn="sdpa", device_map="cuda"):
+    def __init__(self, model_id=None, dtype=torch.bfloat16, attn="sdpa", device_map="cuda", quantize=None):
         nn.Module.__init__(self)
         from transformers import AutoConfig, Qwen3OmniMoeForConditionalGeneration, Qwen3OmniMoeProcessor
 
@@ -215,7 +247,8 @@ class Qwen3OmniBackbone(Qwen2AudioBackbone):
         config.enable_audio_output = False
         dm = env_device_map()
         full = Qwen3OmniMoeForConditionalGeneration.from_pretrained(
-            model_id, config=config, torch_dtype=dtype, attn_implementation=attn, device_map=dm or device_map)
+            model_id, config=config, torch_dtype=dtype, attn_implementation=attn, device_map=dm or device_map,
+            quantization_config=quantization_config(quantize, self.fp8_keep))
         self.sharded = dm is not None
         self.model = full.thinker
         self._unembed = self.model.lm_head.weight.data
