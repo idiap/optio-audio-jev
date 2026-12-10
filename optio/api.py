@@ -57,6 +57,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from .backbone import PromptTooLong, check_length
 from .prompts import serialize
 from .readouts import MAX_CHOICE, MAX_SCORE, PRIM_ID, apply_temperature, masked_log_softmax
 
@@ -261,12 +262,27 @@ class OptioModel:
         chunk is halved and retried (down to 1 row; then the error propagates). Answers do not depend on it."""
         dev = next(self.head.parameters()).device
         out, tokens, i = [], 0, 0
-        pre = self.bb.encode_prefix(exs, dev) if self.prefix_cache and len(exs) > 1 else None
+        max_tokens = getattr(self.bb, "max_tokens", None)
+        try:
+            pre = self.bb.encode_prefix(exs, dev, max_tokens) if self.prefix_cache and len(exs) > 1 else None
+        except PromptTooLong as e:
+            raise self._too_long(e, exs[e.index])
+        if pre is not None and max_tokens:
+            try:  # the questions' text comes after the shared prefix: check the full prompts before running them
+                check_length(torch.cat([pre["am"].new_ones(pre["am"].shape[0], pre["P"]), pre["am"]], 1), max_tokens)
+            except PromptTooLong as e:
+                raise self._too_long(e, exs[e.index])
         while i < len(exs):
             part = exs[i:i + self.chunk]
             try:
                 if pre is None:
-                    inputs = self.bb.collate(part).to(dev)
+                    inputs = self.bb.collate(part)
+                    if max_tokens:
+                        try:
+                            check_length(inputs["attention_mask"], max_tokens)
+                        except PromptTooLong as e:
+                            raise self._too_long(e, part[e.index])
+                    inputs = inputs.to(dev)
                 else:
                     inputs = self.bb.suffix_inputs(pre, i, i + len(part))
                 mask = inputs.get("attention_mask") if hasattr(inputs, "get") else None
@@ -290,6 +306,11 @@ class OptioModel:
             out += [{"choice": pc[b], "score": ps[b], "noul": pn[b]} for b in range(len(part))]
             i += len(part)
         return out, tokens
+
+    @staticmethod
+    def _too_long(e, ex):
+        return DecisionError(f"{ex['id']}: the prompt (audio, question and options) is {e.tokens} tokens, more than "
+                             f"the {e.max_tokens} this model reads", "prompt_too_long")
 
     @torch.no_grad()
     def predict(self, state, questions):
@@ -344,7 +365,15 @@ def generate_batch(bb, exs, max_new_tokens=256, dev="cuda"):
         def forward(self, x):
             return torch.nn.functional.linear(x.to(w.device, w.dtype), w)  # last layer may sit on another GPU
 
-    inputs = bb.collate(exs).to(dev)
+    inputs = bb.collate(exs)
+    max_tokens = getattr(bb, "max_tokens", None)
+    if max_tokens:
+        try:
+            check_length(inputs["attention_mask"], max_tokens - max_new_tokens)
+        except PromptTooLong as e:
+            raise DecisionError(f"the prompt is {e.tokens} tokens; with {max_new_tokens} new tokens it exceeds the "
+                                f"{max_tokens} this model reads", "prompt_too_long")
+    inputs = inputs.to(dev)
     tok = bb.processor.tokenizer
     # stop at the end of the assistant turn: the Qwen3-Omni thinker's own generation config has no stop token
     stop = [i for i in {tok.convert_tokens_to_ids("<|im_end|>"), tok.eos_token_id} if isinstance(i, int) and i >= 0]

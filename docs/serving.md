@@ -54,7 +54,7 @@ Options:
 | `--device` | `cuda` | transformers only: device to run on |
 | `--gpu-memory-utilization` | 0.9 | vLLM only: share of the GPU's memory vLLM reserves at start |
 | `--tensor-parallel-size` | 1 | vLLM only: number of GPUs to split the model over |
-| `--max-model-len` | 8192 (Qwen2-Audio), 32768 (Qwen3-Omni) | vLLM only: longest prompt, in tokens; 32768 covers about 40 min of audio |
+| `--max-model-len` | 8192 (Qwen2-Audio), 32768 (Qwen3-Omni) | vLLM only: longest prompt, in tokens; 32768 covers 40 min of audio with up to about 200 short options; Qwen3-Omni reads up to 65536 |
 
 The GPU requirements are those of [Using the models](usage.md#requirements).
 On vLLM, Optio-Qwen3-Omni-30B-A3B needs one 80 GB GPU (we tested it on an H100).
@@ -234,6 +234,7 @@ Errors come back as `{"error": {"code": "...", "message": "..."}}`, with a messa
 | 422 | `invalid_json` | the body is not valid JSON |
 | 404 | `model_not_found` | `model` is not the id of the served model |
 | 403 | `generation_disabled` | `POST /v1/generate` on a server started without `--generate` |
+| 422 | `prompt_too_long` | a question whose prompt (audio, question and options) is longer than the model reads: 8,192 tokens for Qwen2-Audio, 65,536 for Qwen3-Omni (40 min of audio is about 31,000) |
 | 413 | `payload_too_large` | a request body over 200 MiB |
 
 For example, a score question with a single level:

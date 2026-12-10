@@ -278,3 +278,34 @@ def test_audio_list_forms():
     two = _audio_list([{"array": x, "sampling_rate": 32000}, x[:16000]])
     assert [len(c) for c in two] == [16000, 16000]
     assert [len(c) for c in _audio_list({"audio": [x, x], "sampling_rate": 32000})] == [16000, 16000]
+
+
+def test_prompt_too_long():
+    class Mask(dict):
+        def to(self, dev):
+            return self
+
+    class LongBackbone(FakeBackbone):
+        max_tokens = 10
+
+        def collate(self, exs):  # prompt length grows with the number of options
+            n = [len(e["text"].split(")")) for e in exs]
+            L = max(n)
+            return Mask(attention_mask=torch.tensor([[0] * (L - k) + [1] * k for k in n]))
+
+    model = OptioModel(LongBackbone(), JevHead(8), JEV_CFG, name="fake")
+    many = {"type": "choice", "instructions": "Which?", "criteria": [f"option {i}" for i in range(12)]}
+    with pytest.raises(DecisionError) as e:
+        model.predict(np.zeros(16000, np.float32), {"ok": Q["laugh"], "big": many})
+    assert e.value.code == "prompt_too_long" and str(e.value).startswith("big:")
+
+
+def test_check_length():
+    from optio.backbone import PromptTooLong, check_length
+    m = torch.tensor([[0, 1, 1], [1, 1, 1]])
+    check_length(m, 3)
+    check_length(m, None)
+    with pytest.raises(PromptTooLong) as e:
+        check_length(m, 2)
+    assert e.value.index == 1 and e.value.tokens == 3
+

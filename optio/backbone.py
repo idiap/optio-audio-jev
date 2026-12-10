@@ -35,6 +35,23 @@ def chat_messages(backbone, n_audio, text):
     return [{"role": "system", "content": system}, {"role": "user", "content": content}]
 
 
+class PromptTooLong(ValueError):
+    """A prompt longer than the model's context (max_tokens); index: its row in the batch."""
+
+    def __init__(self, tokens, max_tokens, index):
+        super().__init__(f"prompt of {tokens} tokens, longer than the model's {max_tokens}")
+        self.tokens, self.max_tokens, self.index = tokens, max_tokens, index
+
+
+def check_length(attention_mask, max_tokens):
+    """Raise PromptTooLong when a row of the batch has more than max_tokens real tokens (None: no limit)."""
+    if max_tokens:
+        n = attention_mask.sum(1)
+        i = int(n.argmax())
+        if int(n[i]) > max_tokens:
+            raise PromptTooLong(int(n[i]), max_tokens, i)
+
+
 def last_token_index(attention_mask):
     """Index of the last 1 in each row; works for left or right padding."""
     L = attention_mask.shape[1]
@@ -69,6 +86,7 @@ class Qwen2AudioBackbone(nn.Module):
         self.model.lm_head = nn.Identity()
         self.core = self.model.model
         self.d_model = self.model.config.text_config.hidden_size
+        self.max_tokens = self.model.config.text_config.max_position_embeddings  # context: 8192
 
     # a model split by device_map stays where accelerate placed it; states are returned on cuda:0
     def to(self, *args, **kwargs):
@@ -118,11 +136,13 @@ class Qwen2AudioBackbone(nn.Module):
         return (am.cumsum(-1) - 1).clamp(min=0)
 
     @torch.no_grad()
-    def encode_prefix(self, exs, device):
+    def encode_prefix(self, exs, device, max_tokens=None):
         audio = exs[0]["audio"]
         assert all(len(e["audio"]) == len(audio) and all(a is b for a, b in zip(e["audio"], audio)) for e in exs), \
             "encode_prefix: every question must be about the same clip(s)"
-        inp = self.collate(exs).to(device)
+        inp = self.collate(exs)
+        check_length(inp["attention_mask"], max_tokens)
+        inp = inp.to(device)
         # right-align: move each row's real tokens to the front (processors may pad on the left whatever the
         # tokenizer's padding side), so the shared prefix sits at the same positions in every row
         order = torch.argsort((inp["attention_mask"] == 0).to(torch.int8), dim=1, stable=True)
@@ -202,6 +222,7 @@ class Qwen3OmniBackbone(Qwen2AudioBackbone):
         self.model.lm_head = nn.Identity()
         self.core = self.model.model
         self.d_model = self.model.config.text_config.hidden_size
+        self.max_tokens = self.model.config.text_config.max_position_embeddings  # context: 65536
 
     def build_text(self, ex):
         return self.processor.apply_chat_template(chat_messages(self.name, len(ex["audio"]), ex["text"]),
