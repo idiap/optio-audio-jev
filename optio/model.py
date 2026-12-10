@@ -164,6 +164,10 @@ def load_weights(path, weights="best_weights.pt"):
 def load_model(path_or_repo, device="cuda", weights="best_weights.pt", revision=None, quantize=None):
     """(backbone, readout, config) in eval mode, ready for inference. quantize="fp8": FP8 weights for the language
     model (optio.backbone.quantization_config); for released models and export folders, and LoRA training runs."""
+    # cuDNN attention (PyTorch's default on recent GPUs since 2.9, which quantize="fp8" needs) builds a plan for every
+    # new sequence length, per thread: a first answer on a new clip then took several times longer. Flash and
+    # memory-efficient attention need no plan.
+    torch.backends.cuda.enable_cudnn_sdp(False)
     path = resolve(path_or_repo, revision)
     cfg = load_config(path)
     cfg["grad_ckpt"] = False

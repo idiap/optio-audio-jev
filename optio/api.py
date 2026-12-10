@@ -244,7 +244,7 @@ class OptioModel:
     def from_pretrained(cls, path_or_repo, device="cuda", name=None, revision=None, weights="best_weights.pt",
                         quantize=None):
         """Hub id (e.g. idiap/Optio-Qwen2-Audio-7B), export folder or training run folder. quantize="fp8": FP8
-        weights for the language model: less memory, slower (optio.backbone.quantization_config)."""
+        weights for the language model, less memory (optio.backbone.quantization_config)."""
         from .model import load_model
         bb, head, cfg = load_model(path_or_repo, device, weights=weights, revision=revision, quantize=quantize)
         model = cls(bb, head, cfg, name)

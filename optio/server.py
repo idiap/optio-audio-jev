@@ -31,7 +31,8 @@ Endpoints:
   GET  /pack/          with --pack DIR: plain files directly inside DIR (e.g. example clips to download)
 Audio goes in "assets" ({key: {"type": "audio", "format": "wav"|"flac"|"ogg"|"mp3", "data_base64": ...}}),
 referenced from "state" by key, e.g. "state": "clip-1" or ["clip-a", "clip-b"] for two-clip questions.
-One request at a time (a lock around the model). Binds to localhost by default.
+One request at a time: every model call runs on one worker thread (GPU kernels keep their tuned state per thread;
+with a new thread per request, FP8 answers were up to 6x slower). Binds to localhost by default.
 
 Access (off by default): OPTIO_API_KEY (environment variable; several keys comma-separated) makes /v1/* require
 "Authorization: Bearer <key>" (401 unauthorized otherwise); the demo page and /pack/ stay open, and the page asks
@@ -64,6 +65,7 @@ import math
 import os
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote
@@ -185,7 +187,7 @@ def authorized(header, keys):
 
 def make_handler(model, names, pack=None, generate=False, demo=False, max_audio_seconds=None, rate_limit=None,
                  max_pending=None, trust_proxy="auto", max_questions=None, keys=()):
-    lock = threading.Lock()
+    worker = ThreadPoolExecutor(1, thread_name_prefix="optio-model")  # one request at a time, always one thread
     pack = Path(pack).resolve() if pack else None
     limiter = RateLimiter(rate_limit) if rate_limit else None
     pending = Pending(max_pending)
@@ -284,12 +286,11 @@ def make_handler(model, names, pack=None, generate=False, demo=False, max_audio_
                 return self._send(503, {"error": {"code": "server_busy", "message":
                                   "the server is busy; try again in a few seconds"}}, BUSY_RETRY)
             try:
-                with lock:
-                    try:
-                        kw = {"max_questions": max_questions} if name == "systemone" and max_questions else {}
-                        status, body = route(model, req, names, max_audio_seconds, **kw)
-                    except Exception as e:  # noqa: BLE001
-                        status, body = 500, {"error": {"code": "internal_error", "message": str(e)}}
+                kw = {"max_questions": max_questions} if name == "systemone" and max_questions else {}
+                try:
+                    status, body = worker.submit(route, model, req, names, max_audio_seconds, **kw).result()
+                except Exception as e:  # noqa: BLE001
+                    status, body = 500, {"error": {"code": "internal_error", "message": str(e)}}
             finally:
                 pending.leave()
             self._send(status, body)
@@ -335,7 +336,7 @@ def main(argv=None):
     ap.add_argument("--max-model-len", type=int, default=None,
                     help="vllm backend: longest prompt in tokens (default 8192 Qwen2-Audio, 32768 Qwen3-Omni)")
     ap.add_argument("--quantize", choices=["fp8"], help="transformers backend: FP8 weights for the language model, so "
-                    "Qwen3-Omni fits one 40 or 48 GB GPU, but slower (GPU of compute capability 8.9+, e.g. L4, L40S, "
+                    "Qwen3-Omni fits one 40 or 48 GB GPU (GPU of compute capability 8.9+, e.g. L4, L40S, "
                     "RTX 4090, H100; PyTorch 2.9+)")
     ap.add_argument("--max-audio-seconds", type=float, help="longest clip accepted, in seconds (default: no limit)")
     ap.add_argument("--max-questions", type=int,

@@ -208,8 +208,8 @@ On LibriSpeech test-clean the released Qwen2 model transcribes with 4.25 % WER (
 - `model.prefix_cache = True` encodes the clip once and reuses it for every question: several times faster with many questions (on Qwen3-Omni, only for clips of a few minutes).
   Probabilities may change slightly.
 - `OPTIO_DEVICE_MAP=balanced` (environment variable, set before loading) splits a model over all visible GPUs, e.g. Qwen3-Omni on two 48 GB GPUs.
-- `OptioModel.from_pretrained(..., quantize="fp8")` stores the language model's weights in FP8: Qwen3-Omni then needs about 36 GB instead of 65 (one 40 or 48 GB GPU), Qwen2-Audio about 5 GB less.
-  Accuracy stays the same (within ±1.6 points on each of our 15 test sets), but answering is about twice as slow.
+- `OptioModel.from_pretrained(..., quantize="fp8")` stores the language model's weights in FP8: Qwen3-Omni then needs about 36 GB instead of 65 (one 40 or 48 GB GPU) and runs about as fast; Qwen2-Audio needs about 5 GB less but runs about 1.6 times slower.
+  Accuracy stays the same (within ±1.2 points on each of our 15 test sets).
   It needs a GPU of compute capability 8.9 or more (L4, L40S, RTX 4090, H100), PyTorch 2.9 or later, and `pip install "optio-audio-jev[fp8] @ git+https://github.com/idiap/optio-audio-jev"`.
 - Which questions share a forward pass can change the probabilities slightly, so a near-tie answer may flip.
 - For many requests, run the model on vLLM (`pip install "optio-audio-jev[vllm] @ git+https://github.com/idiap/optio-audio-jev"`).
