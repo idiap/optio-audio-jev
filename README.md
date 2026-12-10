@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/optio-logo-dark.svg">
-  <img src="assets/optio-logo.svg" alt="Optio-Audio-Jev" width="440">
+  <img src="assets/optio-logo.svg" alt="Optio-Audio-Jev" width="475">
 </picture>
 
 ### An Open, Truly Unified Interface for Audio Decisions
