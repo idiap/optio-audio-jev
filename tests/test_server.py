@@ -48,3 +48,40 @@ def test_pending_and_cost():
     assert request_cost("systemone", {"questions": {}}) == request_cost("systemone", None) == 1
     assert request_cost("generate", {"prompt": "x"}) == GEN_COST
 
+
+def test_api_keys():
+    from optio.server import api_keys, authorized
+    assert api_keys("") == [] and api_keys(" a , b,") == ["a", "b"]
+    assert authorized(None, [])  # no key configured: open
+    assert authorized("Bearer b", ["a", "b"]) and authorized("bearer a", ["a", "b"])
+    assert not authorized(None, ["a"]) and not authorized("Bearer c", ["a"]) and not authorized("Basic a", ["a"])
+
+
+def test_server_api_key_cpu():
+    import json
+    import threading
+    import urllib.error
+    import urllib.request
+    from http.server import ThreadingHTTPServer
+
+    import pytest
+
+    from optio.server import make_handler
+
+    class Model:
+        name = "m"
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(Model(), ["m"], demo=True, keys=["s3cret"]))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{srv.server_address[1]}"
+    try:
+        assert urllib.request.urlopen(url + "/").status == 200  # the demo page stays open
+        for req in (urllib.request.Request(url + "/v1/models"),
+                    urllib.request.Request(url + "/v1/systemone", b"{}", {"Content-Type": "application/json"})):
+            with pytest.raises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(req)
+            assert e.value.code == 401 and json.load(e.value)["error"]["code"] == "unauthorized"
+        ok = urllib.request.Request(url + "/v1/models", headers={"Authorization": "Bearer s3cret"})
+        assert json.load(urllib.request.urlopen(ok))["data"][0]["id"] == "m"
+    finally:
+        srv.shutdown()

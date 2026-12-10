@@ -640,6 +640,21 @@ function typeOut(el, text) {
   (function f() { i = Math.min(text.length, i + step); node.data = text.slice(0, i);
     if (i < text.length) setTimeout(f, 18); else setTimeout(() => caret.remove(), 900); })();
 }
+// API key: only on servers started with OPTIO_API_KEY; asked when the server answers 401, kept for this tab
+let apiKey = null;
+try { apiKey = sessionStorage.getItem("optio-key"); } catch (e) {}
+async function api(path, body) {
+  for (let attempt = 0; ; attempt++) {
+    const headers = { "Content-Type": "application/json" };
+    if (apiKey) headers.Authorization = "Bearer " + apiKey;
+    const r = await fetch(path, body === undefined ? { headers } : { method: "POST", headers, body: JSON.stringify(body) });
+    if (r.status !== 401 || attempt) return r;
+    const k = (prompt("This server needs an API key:") || "").trim();
+    if (!k) return r;
+    apiKey = k;
+    try { sessionStorage.setItem("optio-key", k); } catch (e) {}
+  }
+}
 async function generate() {
   const prompt = $("prompt").value.trim();
   if (!prompt) { $("error").textContent = "Write a prompt first."; return; }
@@ -648,8 +663,7 @@ async function generate() {
   busy(true); $("asklabel").textContent = "Writing…"; $("ask").disabled = true; $("status").textContent = "Generating…"; $("error").textContent = "";
   try {
     const t0 = performance.now();
-    const r = await fetch("/v1/generate", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model: modelId, state: keys.length === 1 ? keys[0] : keys, prompt, max_new_tokens: 256, assets }) });
+    const r = await api("/v1/generate", { model: modelId, state: keys.length === 1 ? keys[0] : keys, prompt, max_new_tokens: 256, assets });
     const res = await r.json();
     if (!r.ok) throw new Error((res.error && res.error.message) || r.statusText);
     $("answers").innerHTML = `<div class="a"><div class="kind">Free text · LM head</div><p class="gen-p">${esc(prompt)}</p><p class="gen" id="gentext"></p></div>`;
@@ -671,8 +685,7 @@ $("ask").onclick = async () => {
   busy(true); $("ask").disabled = true; $("status").textContent = `Asking ${Object.keys(questions).length} question(s)…`; $("error").textContent = "";
   try {
     const t0 = performance.now();
-    const r = await fetch("/v1/systemone", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model: modelId, state: keys.length === 1 ? keys[0] : keys, questions, assets }) });
+    const r = await api("/v1/systemone", { model: modelId, state: keys.length === 1 ? keys[0] : keys, questions, assets });
     const res = await r.json();
     if (!r.ok) throw new Error((res.error && res.error.message) || r.statusText);
     render(res, questions); busy(false); refreshClips();
@@ -702,7 +715,7 @@ document.addEventListener("click", (e) => {
 $("presets").querySelectorAll("button").forEach(b => b.onclick = () => { $("prompt").value = b.textContent; $("prompt").focus(); refreshClips(); });
 $("prompt").value = PRESETS[0];
 if (/[#&]mode=gen/.test(location.hash)) setMode("gen");
-fetch("/v1/models").then(r => r.json()).then(m => {
+api("/v1/models").then(r => r.json()).then(m => {
   const info = m.data[0];
   modelId = info.id; maxSeconds = info.max_audio_seconds || null; maxQuestions = info.max_questions || null; $("chip").classList.add("live");
   $("model").textContent = modelId + (info.backend ? " · " + ({vllm: "vLLM", transformers: "transformers"}[info.backend] || info.backend) : "");

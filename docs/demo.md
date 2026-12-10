@@ -146,6 +146,7 @@ optio-serve idiap/Optio-Qwen2-Audio-7B --host 0.0.0.0 --demo --generate \
 ```
 
 The page reads `--max-audio-seconds` and `--max-questions` from the server and tells visitors only when a clip is too long or a question is one too many; a visitor over `--rate-limit` is told how many seconds to wait.
+On a server started with [API keys](serving.md#access), the page asks for a key once and keeps it for that browser tab.
 Microphone recording needs HTTPS, so serve the page through a reverse proxy or a platform that provides it.
 
 ## Good to know

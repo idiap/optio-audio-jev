@@ -33,6 +33,10 @@ Audio goes in "assets" ({key: {"type": "audio", "format": "wav"|"flac"|"ogg"|"mp
 referenced from "state" by key, e.g. "state": "clip-1" or ["clip-a", "clip-b"] for two-clip questions.
 One request at a time (a lock around the model). Binds to localhost by default.
 
+Access (off by default): OPTIO_API_KEY (environment variable; several keys comma-separated) makes /v1/* require
+"Authorization: Bearer <key>" (401 unauthorized otherwise); the demo page and /pack/ stay open, and the page asks
+for a key when the server answers 401.
+
 Limits for a public server (all off by default):
   --max-audio-seconds S  longest clip accepted (422 audio_too_long); /v1/models reports it as "max_audio_seconds",
                          so the demo can check a clip before sending it
@@ -53,9 +57,11 @@ than its --max-model-len.
                          written by the client itself, those to its right are the proxies'
 """
 import argparse
+import hmac
 import ipaddress
 import json
 import math
+import os
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -160,8 +166,25 @@ def request_cost(route_name, req):
     return max(1, len(q)) if isinstance(q, dict) else 1
 
 
+def api_keys(value=None):
+    """The accepted API keys: OPTIO_API_KEY (or value), comma-separated; empty = no key needed."""
+    value = os.environ.get("OPTIO_API_KEY", "") if value is None else value
+    return [k.strip() for k in value.split(",") if k.strip()]
+
+
+def authorized(header, keys):
+    """True when no key is needed, or the Authorization header is "Bearer <one of keys>" (constant-time)."""
+    if not keys:
+        return True
+    scheme, _, token = (header or "").partition(" ")
+    ok = False
+    for k in keys:  # compare with every key, so the time does not tell which one matched
+        ok |= scheme.lower() == "bearer" and hmac.compare_digest(token.strip().encode(), k.encode())
+    return ok
+
+
 def make_handler(model, names, pack=None, generate=False, demo=False, max_audio_seconds=None, rate_limit=None,
-                 max_pending=None, trust_proxy="auto", max_questions=None):
+                 max_pending=None, trust_proxy="auto", max_questions=None, keys=()):
     lock = threading.Lock()
     pack = Path(pack).resolve() if pack else None
     limiter = RateLimiter(rate_limit) if rate_limit else None
@@ -188,6 +211,19 @@ def make_handler(model, names, pack=None, generate=False, demo=False, max_audio_
             self.end_headers()
             self.wfile.write(data)
 
+        def _unauthorized(self):
+            if authorized(self.headers.get("Authorization"), keys):
+                return False
+            data = json.dumps({"error": {"code": "unauthorized", "message": "this server needs an API key "
+                               "(Authorization: Bearer <key>)"}}).encode()
+            self.send_response(401)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("WWW-Authenticate", "Bearer")
+            self.end_headers()
+            self.wfile.write(data)
+            return True
+
         def do_GET(self):
             path = self.path.split("?", 1)[0].split("#", 1)[0]
             if path in ("/", "/index.html"):
@@ -202,6 +238,8 @@ def make_handler(model, names, pack=None, generate=False, demo=False, max_audio_
                     return self._file(f, download=f.suffix.lower() != ".html")
                 return self._send(404, {"error": {"code": "not_found", "message": path}})
             if self.path.rstrip("/") == "/v1/models":
+                if self._unauthorized():
+                    return
                 return self._send(200, {"object": "list",
                                         "data": [{"id": n, "object": "model", "generate": generate,
                                                   **({"max_audio_seconds": max_audio_seconds}
@@ -216,6 +254,8 @@ def make_handler(model, names, pack=None, generate=False, demo=False, max_audio_
             route = {"systemone": systemone, "generate": generate_request}.get(name)
             if route is None:
                 return self._send(404, {"error": {"code": "not_found", "message": self.path}})
+            if self._unauthorized():
+                return
             if route is generate_request and not generate:
                 return self._send(403, {"error": {"code": "generation_disabled",
                                                   "message": "free-text generation is not enabled on this server"}})
@@ -333,8 +373,11 @@ def main(argv=None):
               f"{a.max_pending} pending requests" if a.max_pending else ""]
     if any(limits):
         print("limits: " + ", ".join(x for x in limits if x), flush=True)
+    keys = api_keys()
+    if keys:
+        print(f"access: API key required ({len(keys)} key{'s' if len(keys) > 1 else ''} from OPTIO_API_KEY)", flush=True)
     handler = make_handler(model, names, a.pack, a.generate, a.demo, a.max_audio_seconds, a.rate_limit,
-                           a.max_pending, a.trust_proxy, a.max_questions)
+                           a.max_pending, a.trust_proxy, a.max_questions, keys)
     ThreadingHTTPServer((a.host, a.port), handler).serve_forever()
 
 

@@ -237,6 +237,7 @@ Errors come back as `{"error": {"code": "...", "message": "..."}}`, with a messa
 | 422 | `invalid_asset` / `unsupported_asset` | audio that is not valid base64, cannot be decoded, is over 32 MiB, or is not `wav` / `flac` / `ogg` / `mp3` |
 | 422 | `unsupported_input` | the request has `images` |
 | 422 | `invalid_json` | the body is not valid JSON |
+| 401 | `unauthorized` | a missing or wrong API key, on a server started with `OPTIO_API_KEY` ([Access](#access)) |
 | 404 | `model_not_found` | `model` is not the id of the served model |
 | 403 | `generation_disabled` | `POST /v1/generate` on a server started without `--generate` |
 | 422 | `audio_too_long` | a clip longer than `--max-audio-seconds` |
@@ -285,8 +286,18 @@ Before running it for others, consider the points below.
 
 ### Access
 
-The server listens on `127.0.0.1` by default and has **no authentication**.
-Before exposing it with `--host 0.0.0.0`, put it behind a reverse proxy (e.g. nginx) that handles HTTPS and authentication.
+The server listens on `127.0.0.1` by default; `--host 0.0.0.0` makes it reachable from other machines.
+To restrict who can use it, set one or more API keys (comma-separated) before starting it:
+
+```bash
+export OPTIO_API_KEY=key-for-app-a,key-for-app-b
+optio-serve idiap/Optio-Qwen2-Audio-7B --host 0.0.0.0
+```
+
+- Every request to `/v1/...` must then send `Authorization: Bearer <key>`; others get HTTP 401 `unauthorized`.
+  Give each application its own key, so you can revoke one without touching the others.
+- The keys travel in every request: serve over HTTPS, for example behind a reverse proxy (nginx, Caddy) or on a platform that provides it.
+- For user accounts or single sign-on, put the server behind a reverse proxy that handles them.
 
 ### Limits
 
