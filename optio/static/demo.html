@@ -198,6 +198,11 @@ pre { overflow: auto; max-height: 320px; font: 12px var(--f-mono); background: v
 .gen-p b { color: var(--text); font-weight: 500; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
 
+.backend { grid-column: 1 / -1; display: flex; gap: 9px; align-items: flex-start; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel); font-size: 13.5px; line-height: 1.5; }
+.backend svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--info); }
+.backend a { color: inherit; }
+.backend code { white-space: nowrap; }
 @media (max-width: 900px) {
   main { grid-template-columns: minmax(0, 1fr); }
   .side { position: static; }
@@ -222,6 +227,9 @@ pre { overflow: auto; max-height: 320px; font: 12px var(--f-mono); background: v
 </div></header>
 
 <main>
+  <div class="backend" id="backendNote" role="note" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.01"/></svg><div><span data-backend="transformers">This demo serves the model with plain transformers to showcase that it keeps its text generation: it can <a href="#mode=gen" id="tryGen">switch to text generation on the fly</a>.
+If you only need decision questions, serve it with vLLM for faster answers: see <a href="https://github.com/idiap/optio-audio-jev/blob/main/docs/serving.md" target="_blank" rel="noopener">our repository</a>.</span><span data-backend="vllm" hidden>This demo serves the model with vLLM, the faster backend, which answers decision questions only.
+To also generate text, serve it with transformers (<code>optio-serve --generate</code>): see <a href="https://github.com/idiap/optio-audio-jev/blob/main/docs/serving.md" target="_blank" rel="noopener">our repository</a>.</span></div></div>
   <div class="col">
     <section class="card">
       <div class="card-h"><span class="step">1</span><h2>Audio</h2>
@@ -723,12 +731,18 @@ document.addEventListener("click", (e) => {
 });
 $("presets").querySelectorAll("button").forEach(b => b.onclick = () => { $("prompt").value = b.textContent; $("prompt").focus(); refreshClips(); });
 $("prompt").value = PRESETS[0];
+$("tryGen").onclick = e => { e.preventDefault(); setMode("gen"); $("modes").scrollIntoView({behavior: "smooth", block: "center"}); };
 if (/[#&]mode=gen/.test(location.hash)) setMode("gen");
 api("/v1/models").then(r => r.json()).then(m => {
   const info = m.data[0];
   modelId = info.id; maxSeconds = info.max_audio_seconds || null; maxQuestions = info.max_questions || null; $("chip").classList.add("live");
   $("model").textContent = modelId + (info.backend ? " · " + ({vllm: "vLLM", transformers: "transformers"}[info.backend] || info.backend) : "")
     + (info.quantize ? " · " + info.quantize.toUpperCase() : "");  // e.g. "· FP8" (optio-serve --quantize fp8)
+  // which backend serves the model (transformers reports none): vLLM is faster, only transformers generates text
+  // (a transformers server without --generate gets no note: it cannot switch to text generation)
+  const backend = info.backend === "vllm" ? "vllm" : info.generate === false ? null : "transformers";
+  $("backendNote").querySelectorAll("[data-backend]").forEach(x => x.hidden = x.dataset.backend !== backend);
+  $("backendNote").hidden = !backend;
   if (m.data[0].generate === false) { $("modes").hidden = true; if (mode === "gen") setMode("decide"); }
   refreshClips();
 }).catch(() => { $("model").textContent = "model unavailable"; $("chip").classList.add("down"); refreshClips(); });
