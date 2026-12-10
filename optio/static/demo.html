@@ -718,7 +718,8 @@ if (/[#&]mode=gen/.test(location.hash)) setMode("gen");
 api("/v1/models").then(r => r.json()).then(m => {
   const info = m.data[0];
   modelId = info.id; maxSeconds = info.max_audio_seconds || null; maxQuestions = info.max_questions || null; $("chip").classList.add("live");
-  $("model").textContent = modelId + (info.backend ? " · " + ({vllm: "vLLM", transformers: "transformers"}[info.backend] || info.backend) : "");
+  $("model").textContent = modelId + (info.backend ? " · " + ({vllm: "vLLM", transformers: "transformers"}[info.backend] || info.backend) : "")
+    + (info.quantize ? " · " + info.quantize.toUpperCase() : "");  // e.g. "· FP8" (optio-serve --quantize fp8)
   if (m.data[0].generate === false) { $("modes").hidden = true; if (mode === "gen") setMode("decide"); }
   refreshClips();
 }).catch(() => { $("model").textContent = "model unavailable"; $("chip").classList.add("down"); refreshClips(); });
