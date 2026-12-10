@@ -281,7 +281,7 @@ const dur = (s) => { if (s < 60) return `${s.toFixed(1)} s`; const t = Math.roun
   return t < 3600 ? `${Math.floor(t / 60)} min ${p(t % 60)} s` : `${Math.floor(t / 3600)} h ${p(Math.floor(t % 3600 / 60))} min`; };
 const MAX_CLIPS = 2;
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let modelId = null, recorder = null, chunks = [];
+let modelId = null, recorder = null, chunks = [], maxSeconds = null, maxQuestions = null;  // the server's --max-audio-seconds, --max-questions
 const clips = [];  // [{el, b64, peaks}]
 
 // default questions: answerable for any clip, whatever it contains
@@ -444,10 +444,16 @@ async function toWav16k(arrayBuf) {
   return { b64: btoa(bin), seconds: dec.duration, url: URL.createObjectURL(new Blob([buf], { type: "audio/wav" })), peaks: peaks.map(p => p / top) };
 }
 
+const mmss = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 async function setAudio(c, arrayBuf, label) {
   $("error").textContent = "";
   try {
     const r = await toWav16k(arrayBuf);
+    if (maxSeconds && r.seconds > maxSeconds) {  // said only when it happens, like the server's own check
+      URL.revokeObjectURL(r.url);
+      $("error").textContent = `This clip is ${mmss(r.seconds)} long; this demo accepts clips up to ${mmss(maxSeconds)}.`;
+      return refreshClips();
+    }
     c.b64 = r.b64; c.peaks = r.peaks; c.el.classList.add("has");
     const pl = c.el.querySelector("audio"), cv = c.el.querySelector(".wave");
     pl.src = r.url; pl.hidden = false; cv.hidden = false; c.el.querySelector(".drop").hidden = true;
@@ -494,7 +500,12 @@ function addQuestion(q) {
 }
 $("qs").addEventListener("input", () => refreshClips());
 $("prompt").addEventListener("input", () => refreshClips());
-$("add").onclick = () => addQuestion().querySelector(".instr").focus();
+$("add").onclick = () => {
+  if (maxQuestions && document.querySelectorAll(".q").length >= maxQuestions) {  // said only when it happens
+    $("error").textContent = `This demo answers up to ${maxQuestions} questions at a time.`; return;
+  }
+  addQuestion().querySelector(".instr").focus();
+};
 $("sameq").onclick = () => { $("qs").innerHTML = ""; addQuestion(SAME_SPEAKER); };
 
 const DEFAULT_SCALE = ["very low", "low", "moderate", "high", "very high"];  // generic, used when a rating has no levels
@@ -693,7 +704,7 @@ $("prompt").value = PRESETS[0];
 if (/[#&]mode=gen/.test(location.hash)) setMode("gen");
 fetch("/v1/models").then(r => r.json()).then(m => {
   const info = m.data[0];
-  modelId = info.id; $("chip").classList.add("live");
+  modelId = info.id; maxSeconds = info.max_audio_seconds || null; maxQuestions = info.max_questions || null; $("chip").classList.add("live");
   $("model").textContent = modelId + (info.backend ? " · " + ({vllm: "vLLM", transformers: "transformers"}[info.backend] || info.backend) : "");
   if (m.data[0].generate === false) { $("modes").hidden = true; if (mode === "gen") setMode("decide"); }
   refreshClips();

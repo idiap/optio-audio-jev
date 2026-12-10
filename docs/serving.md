@@ -55,6 +55,11 @@ Options:
 | `--gpu-memory-utilization` | 0.9 | vLLM only: share of the GPU's memory vLLM reserves at start |
 | `--tensor-parallel-size` | 1 | vLLM only: number of GPUs to split the model over |
 | `--max-model-len` | 8192 (Qwen2-Audio), 32768 (Qwen3-Omni) | vLLM only: longest prompt, in tokens; 32768 covers 40 min of audio with up to about 200 short options; Qwen3-Omni reads up to 65536 |
+| `--max-audio-seconds S` | no limit | longest clip accepted, in seconds; longer clips get `audio_too_long` |
+| `--max-questions N` | 128 | at most N questions per request |
+| `--rate-limit N` | no limit | per client, at most N questions per minute; a free-text request counts as 10 |
+| `--max-pending N` | no limit | at most N requests running or waiting, from all clients together; more get `server_busy` |
+| `--trust-proxy` | `auto` | where `--rate-limit` reads the client's address ([Limits](#limits)) |
 
 The GPU requirements are those of [Using the models](usage.md#requirements).
 On vLLM, Optio-Qwen3-Omni-30B-A3B needs one 80 GB GPU (we tested it on an H100).
@@ -234,8 +239,11 @@ Errors come back as `{"error": {"code": "...", "message": "..."}}`, with a messa
 | 422 | `invalid_json` | the body is not valid JSON |
 | 404 | `model_not_found` | `model` is not the id of the served model |
 | 403 | `generation_disabled` | `POST /v1/generate` on a server started without `--generate` |
+| 422 | `audio_too_long` | a clip longer than `--max-audio-seconds` |
 | 422 | `prompt_too_long` | a question whose prompt (audio, question and options) is longer than the model reads: 8,192 tokens for Qwen2-Audio, 65,536 for Qwen3-Omni (40 min of audio is about 31,000) |
 | 413 | `payload_too_large` | a request body over 200 MiB |
+| 429 | `rate_limited` | more questions than `--rate-limit` allows; the `Retry-After` header says how many seconds to wait |
+| 503 | `server_busy` | `--max-pending` requests are already running or waiting; retry after `Retry-After` seconds |
 
 For example, a score question with a single level:
 
@@ -264,10 +272,38 @@ The server follows the [System One API](https://docs.typesafe.ai/api/system-one)
 
 ## Running it in production
 
+By default the server is open and unlimited, which suits a server on your own machine.
+Before running it for others, consider the points below.
+
+### Throughput
+
 - Serve on **vLLM** (`pip install "optio-audio-jev[vllm] @ ..."`), the default when it is installed: it is the faster backend.
 - The server handles **one request at a time**: requests wait for the model in turn.
   All questions of a request share one batch, so send the questions about one clip together rather than one per request.
   For more throughput, run several servers (one per GPU) behind a load balancer.
-- It listens on `127.0.0.1` by default and has **no authentication**.
-  Before exposing it with `--host 0.0.0.0`, put it behind a reverse proxy (e.g. nginx) that handles HTTPS and authentication.
 - Clients see the model under the id given by `--name`, so you can replace the model behind a server without changing the clients.
+
+### Access
+
+The server listens on `127.0.0.1` by default and has **no authentication**.
+Before exposing it with `--host 0.0.0.0`, put it behind a reverse proxy (e.g. nginx) that handles HTTPS and authentication.
+
+### Limits
+
+Limits keep a shared server responsive for every client.
+All are off by default:
+
+```bash
+optio-serve idiap/Optio-Qwen2-Audio-7B --host 0.0.0.0 \
+  --max-audio-seconds 600 --max-questions 32 --rate-limit 120 --max-pending 16
+```
+
+- `--max-audio-seconds` caps the length of each clip, which is what drives GPU time.
+- `--max-questions` caps the questions of one request: the server answers one request at a time, so one large request makes every other client wait.
+- Options are not capped; a prompt longer than the model reads is always refused (`prompt_too_long`).
+- `--rate-limit` gives each client a budget of questions per minute: up to N at once, then N/60 more every second, so that no client can take the server for itself.
+  A client is an IP address (for IPv6, its /64 block), so people sharing one address (a university, a company) share one budget: keep N generous.
+- `--max-pending` protects the server as a whole, whatever the number of addresses requests come from.
+- Behind a reverse proxy (nginx, Hugging Face Spaces, a cloud load balancer), every request comes from the proxy, and the client's address is in the `X-Forwarded-For` header.
+  With `--trust-proxy auto` (the default), the server reads that header only when the connection comes from a private or local address, as a proxy's does, and takes the rightmost public address in it: entries to its left can be written by the client itself.
+  `--trust-proxy yes` always reads the header (a proxy on a public address); `no` never does.

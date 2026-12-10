@@ -280,6 +280,51 @@ def test_audio_list_forms():
     assert [len(c) for c in _audio_list({"audio": [x, x], "sampling_rate": 32000})] == [16000, 16000]
 
 
+def test_max_audio_seconds():
+    assets = decode_assets({"a": {"type": "audio", "format": "wav", "data_base64": _wav_b64(16000 * 3)}})
+    assert len(resolve_state("a", assets, max_seconds=3)[0][0]) == 48000  # exactly at the limit: accepted
+    with pytest.raises(DecisionError) as e:
+        resolve_state("a", assets, max_seconds=2)
+    assert e.value.code == "audio_too_long" and "0:03" in str(e.value) and "0:02" in str(e.value)
+
+
+def test_server_limits_cpu():
+    import threading
+    import urllib.request
+    from http.server import ThreadingHTTPServer
+
+    from optio.server import make_handler
+    model = OptioModel(FakeBackbone(), JevHead(8), JEV_CFG, name="fake")
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(model, ["fake"], max_audio_seconds=2, rate_limit=4,
+                                                             max_pending=2, trust_proxy="yes"))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{srv.server_address[1]}"
+
+    def ask(n_questions=1, seconds=1, ip="203.0.113.7"):
+        body = json.dumps({"model": "fake", "state": "c",
+                           "assets": {"c": {"type": "audio", "format": "wav", "data_base64": _wav_b64(16000 * seconds)}},
+                           "questions": {f"q{i}": Q["laugh"] for i in range(n_questions)}}).encode()
+        req = urllib.request.Request(url + "/v1/systemone", body, {"Content-Type": "application/json",
+                                                                    "X-Forwarded-For": ip})
+        try:
+            r = urllib.request.urlopen(req)
+            return r.status, json.load(r), r.headers
+        except urllib.error.HTTPError as e:
+            return e.code, json.load(e), e.headers
+
+    try:
+        assert json.load(urllib.request.urlopen(url + "/v1/models"))["data"][0]["max_audio_seconds"] == 2
+        status, res, _ = ask(seconds=3)
+        assert status == 422 and res["error"]["code"] == "audio_too_long"
+        assert ask(5)[0] == 422  # more questions than the per-minute budget: can never pass
+        assert ask(3)[0] == 200  # 1 (rejected for its audio, still counted) + 3 = 4 questions
+        status, res, headers = ask()
+        assert status == 429 and res["error"]["code"] == "rate_limited" and int(headers["Retry-After"]) >= 1
+        assert ask(ip="198.51.100.9")[0] == 200  # another client has its own budget
+    finally:
+        srv.shutdown()
+
+
 def test_prompt_too_long():
     class Mask(dict):
         def to(self, dev):
@@ -309,3 +354,10 @@ def test_check_length():
         check_length(m, 2)
     assert e.value.index == 1 and e.value.tokens == 3
 
+
+def test_max_questions():
+    model = OptioModel(FakeBackbone(), JevHead(8), JEV_CFG, name="fake")
+    req = {"model": "fake", "state": "c", "questions": {"a": Q["laugh"], "b": Q["laugh"]},
+           "assets": {"c": {"type": "audio", "format": "wav", "data_base64": _wav_b64()}}}
+    status, body = systemone(model, req, max_questions=1)
+    assert status == 422 and "at most 1 questions" in body["error"]["message"]

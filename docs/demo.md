@@ -22,6 +22,7 @@ It is the quickest way to get a feel for what the models can do with your own au
 - [Free text](#free-text)
 - [Sharing questions](#sharing-questions)
 - [Example clips for visitors](#example-clips-for-visitors)
+- [Putting the demo online](#putting-the-demo-online)
 - [Good to know](#good-to-know)
 
 ## Start it
@@ -47,7 +48,7 @@ From your computer, forward the port over SSH and open `http://127.0.0.1:8000/` 
 ssh -L 8000:127.0.0.1:8000 user@gpu-machine
 ```
 
-Do not expose the server to a network without a reverse proxy with authentication: it has none of its own (see [Running it in production](serving.md#running-it-in-production)).
+Before exposing it to a network, see [Putting the demo online](#putting-the-demo-online).
 
 ## 1. Add audio
 
@@ -133,6 +134,19 @@ optio-serve idiap/Optio-Qwen2-Audio-7B --port 8000 --demo --pack examples_folder
 
 The files directly inside the folder are available at `http://127.0.0.1:8000/pack/<file>` as downloads, and an `index.html` in the folder is served at `/pack/`, e.g. a page listing the clips with the questions to ask about each.
 Share links (above) work well in such a page.
+
+## Putting the demo online
+
+The page has no login of its own.
+To share it with others, start the server with limits per visitor ([Limits](serving.md#limits)):
+
+```bash
+optio-serve idiap/Optio-Qwen2-Audio-7B --host 0.0.0.0 --demo --generate \
+  --max-audio-seconds 120 --max-questions 12 --rate-limit 30 --max-pending 8
+```
+
+The page reads `--max-audio-seconds` and `--max-questions` from the server and tells visitors only when a clip is too long or a question is one too many; a visitor over `--rate-limit` is told how many seconds to wait.
+Microphone recording needs HTTPS, so serve the page through a reverse proxy or a platform that provides it.
 
 ## Good to know
 

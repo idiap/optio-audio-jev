@@ -427,10 +427,16 @@ def decode_assets(assets):
     return out
 
 
-def resolve_state(state, audio_assets):
+def _mmss(seconds):
+    s = int(round(seconds))
+    return f"{s // 60}:{s % 60:02d}"
+
+
+def resolve_state(state, audio_assets, max_seconds=None):
     """Jev state -> list of 16 kHz clips. The state references audio assets by key: the key itself, a list of
     keys, or a text containing keys (clips in order of appearance; the rest of the text is not used, noted in
-    info). Pure; unit-tested. Returns (clips, info)."""
+    info). max_seconds: longest clip accepted (optio-serve --max-audio-seconds), else DecisionError
+    "audio_too_long". Pure; unit-tested. Returns (clips, info)."""
     info = []
     if isinstance(state, list):
         parts = [_text(x) for x in state]
@@ -454,13 +460,19 @@ def resolve_state(state, audio_assets):
     unused = set(audio_assets) - set(keys)
     if unused:
         raise DecisionError(f"assets not referenced in state: {sorted(unused)}", "invalid_request")
+    if max_seconds:
+        for k in dict.fromkeys(keys):
+            x, sr = audio_assets[k]
+            if len(x) / sr > max_seconds:
+                raise DecisionError(f"clip {k!r} is {_mmss(len(x) / sr)} long; this server accepts clips up to "
+                                    f"{_mmss(max_seconds)}", "audio_too_long")
     return [_resample(*audio_assets[k]) for k in keys], info
 
 
 MAX_GEN_TOKENS = 512
 
 
-def generate_request(model, request, model_names=()):
+def generate_request(model, request, model_names=(), max_audio_seconds=None):
     """POST /v1/generate {"model", "state", "assets", "prompt", "max_new_tokens"?} -> (status, {"model", "text",
     "usage", "info"}): the backbone's own text answer (LM head), next to the decision readout."""
     try:
@@ -477,7 +489,7 @@ def generate_request(model, request, model_names=()):
         n = request.get("max_new_tokens", 256)
         if not isinstance(n, int) or not 1 <= n <= MAX_GEN_TOKENS:
             raise DecisionError(f"max_new_tokens must be an integer in 1..{MAX_GEN_TOKENS}")
-        clips, info = resolve_state(request["state"], decode_assets(request.get("assets")))
+        clips, info = resolve_state(request["state"], decode_assets(request.get("assets")), max_audio_seconds)
         res = model.generate(clips, prompt, n)
         res["model"] = request["model"]
         res["info"] = info
@@ -486,7 +498,7 @@ def generate_request(model, request, model_names=()):
         return 422, {"error": {"code": e.code, "message": str(e)}}
 
 
-def systemone(model, request, model_names=()):
+def systemone(model, request, model_names=(), max_audio_seconds=None, max_questions=MAX_QUESTIONS):
     """One Jev System One request (dict) -> (HTTP status, response dict). Pure apart from model.predict."""
     try:
         if not isinstance(request, dict):
@@ -499,9 +511,9 @@ def systemone(model, request, model_names=()):
         if request.get("images"):
             raise DecisionError("images are not supported by this model", "unsupported_input")
         q = request["questions"]
-        if isinstance(q, dict) and len(q) > MAX_QUESTIONS:
-            raise DecisionError(f"at most {MAX_QUESTIONS} questions per request")
-        clips, info = resolve_state(request["state"], decode_assets(request.get("assets")))
+        if isinstance(q, dict) and len(q) > max_questions:
+            raise DecisionError(f"at most {max_questions} questions per request on this server")
+        clips, info = resolve_state(request["state"], decode_assets(request.get("assets")), max_audio_seconds)
         res = model.predict(clips, q)
         res["model"] = request["model"]
         res["info"] = info + res["info"]
