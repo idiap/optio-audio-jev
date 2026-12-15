@@ -18,6 +18,8 @@ SPDX-License-Identifier: Apache-2.0
 
 **2 open models** · **3 decision types** · **any number of options** · **one forward pass** · **decisions and text in one model**
 
+[![Try the live demo on Hugging Face Spaces](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-lg.svg)](https://huggingface.co/spaces/sergioburdisso/optio-audio-jev-demo)
+
 [Quick start](#-quick-start) · [Demo](docs/demo.md) · [Usage](docs/usage.md) · [Serving](docs/serving.md) · [Fine-tuning](docs/finetuning.md) · [Training](docs/training.md) · [Datasets](docs/datasets.md) · [Reproducing the paper](docs/reproducing.md) · [Models](#-models) · [Paper](https://arxiv.org/abs/2612.04027) · [Citation](#-citation)
 
 </div>
@@ -115,7 +117,7 @@ pip install -e ".[data,generation]"
 
 ## 🎛️ Try the demo
 
-Start a server with `--demo` and open `http://127.0.0.1:8000/` in your browser:
+Try it online in the [live demo on Hugging Face Spaces](https://huggingface.co/spaces/sergioburdisso/optio-audio-jev-demo), or run it yourself: start a server with `--demo` and open `http://127.0.0.1:8000/` in your browser:
 
 ```bash
 optio-serve idiap/Optio-Qwen2-Audio-7B --port 8000 --demo
