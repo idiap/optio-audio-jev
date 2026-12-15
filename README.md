@@ -38,6 +38,8 @@ Optio models are:
 - **Fully open.**
   The code, the training recipes and the two released models, all under Apache-2.0.
 
+https://github.com/user-attachments/assets/9446945f-58dc-44f7-8ff4-4310cec00b22
+
 ## 💡 How it works
 
 <p align="center">
