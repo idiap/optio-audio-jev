@@ -18,7 +18,7 @@ SPDX-License-Identifier: Apache-2.0
 
 **2 open models** · **3 decision types** · **any number of options** · **one forward pass** · **decisions and text in one model**
 
-[![Try the live demo on Hugging Face Spaces](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-lg.svg)](https://huggingface.co/spaces/sergioburdisso/optio-audio-jev-demo)
+**▶ [Try the live demo](https://huggingface.co/spaces/sergioburdisso/optio-audio-jev-demo)**: upload a clip or record from your microphone and ask questions about it, right in your browser.
 
 [Quick start](#-quick-start) · [Demo](docs/demo.md) · [Usage](docs/usage.md) · [Serving](docs/serving.md) · [Fine-tuning](docs/finetuning.md) · [Training](docs/training.md) · [Datasets](docs/datasets.md) · [Reproducing the paper](docs/reproducing.md) · [Models](#-models) · [Paper](https://arxiv.org/abs/2612.04027) · [Citation](#-citation)
 

@@ -6,6 +6,8 @@ SPDX-License-Identifier: Apache-2.0
 
 # The demo page
 
+**▶ [Try the live demo](https://huggingface.co/spaces/sergioburdisso/optio-audio-jev-demo)**: upload a clip or record from your microphone and ask questions about it, right in your browser.
+
 Any Optio server can serve a demo page: add a clip, write your own questions, and see the probability of every answer, without writing any code.
 It is the quickest way to get a feel for what the models can do with your own audio.
 
